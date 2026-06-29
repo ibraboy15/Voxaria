@@ -1,0 +1,2330 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VOXARIA - Предзаказ</title>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+<style>
+  *{margin:0;padding:0;box-sizing:border-box;user-select:none}
+  html{scroll-behavior:smooth}
+  body{background:#000;color:#e0e0e0;font-family:'Press Start 2P',monospace;overflow-x:hidden;min-height:100vh}
+  body.no-scroll{overflow:hidden;height:100vh}
+  #bgCanvas{position:fixed;top:0;left:0;width:100%;height:100%;z-index:0;pointer-events:none}
+  .container{position:relative;z-index:1;max-width:1200px;margin:0 auto;padding:20px}
+  header{display:flex;align-items:center;justify-content:space-between;padding:20px;border-bottom:4px solid #2d2d2d;background:rgba(26,26,26,0.8);flex-wrap:wrap;gap:15px}
+  .logo{font-size:32px;color:#6f6;text-shadow:3px 3px 0 #030,0 0 20px #0f0;animation:float 3s ease-in-out infinite;letter-spacing:6px}
+  @keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
+  .nav{display:flex;gap:8px;flex-wrap:wrap}
+  .nav-tab{font-family:'Press Start 2P',monospace;font-size:10px;color:#aaa;background:rgba(20,20,20,0.6);border:3px solid #3a3a3a;padding:10px 18px;cursor:pointer;letter-spacing:1px;transition:all 0.15s ease;text-shadow:2px 2px 0 #000;box-shadow:0 0 0 3px #0a0a0a,inset 0 -3px 0 rgba(0,0,0,0.3)}
+  .nav-tab:hover{color:#fff;border-color:#666;background:rgba(40,40,40,0.7)}
+  .nav-tab.active{color:#6f6;border-color:#6f6;background:rgba(30,60,30,0.5);box-shadow:0 0 0 3px #0a0a0a,0 0 15px rgba(102,255,102,0.4),inset 0 -3px 0 rgba(0,0,0,0.3)}
+  .auth-btn{font-family:'Press Start 2P',monospace;font-size:10px;color:#fc6;background:rgba(20,20,20,0.6);border:3px solid #fc6;padding:10px 18px;cursor:pointer;letter-spacing:1px;transition:all 0.15s ease;text-shadow:2px 2px 0 #000;box-shadow:0 0 0 3px #0a0a0a,inset 0 -3px 0 rgba(0,0,0,0.3)}
+  .auth-btn:hover{background:rgba(255,204,102,0.2)}
+  .auth-btn.logged{color:#6f6;border-color:#6f6;background:rgba(30,60,30,0.5)}
+  .auth-btn.founder{color:#ffd700;border-color:#ffd700;background:rgba(60,50,10,0.5);box-shadow:0 0 20px rgba(255,215,0,0.4);animation:founderGlow 2s infinite}
+  @keyframes founderGlow{0%,100%{box-shadow:0 0 20px rgba(255,215,0,0.4)}50%{box-shadow:0 0 35px rgba(255,215,0,0.7)}}
+  .balance-display{font-size:10px;color:#6f6;margin-left:10px;letter-spacing:1px}
+  .page{display:none}
+  .page.active{display:block;animation:fadeIn 0.4s ease}
+  @keyframes fadeIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+  .banner{margin:60px 0;padding:80px 40px;background:linear-gradient(135deg,#1a1a1a 0%,#2d2d2d 100%);border:4px solid #3a3a3a;box-shadow:0 0 0 4px #0a0a0a,0 0 0 8px #3a3a3a,0 10px 40px rgba(0,0,0,0.5);text-align:center;position:relative;overflow:hidden}
+  .banner h1{font-size:36px;color:#fff;text-shadow:3px 3px 0 #000,0 0 15px #6ff;line-height:1.5;letter-spacing:4px;margin-bottom:20px}
+  .preorder-badge{display:inline-block;background:linear-gradient(180deg,#fc6 0%,#d9a030 100%);color:#000;font-size:14px;padding:10px 24px;letter-spacing:3px;margin-bottom:30px;border:3px solid #fff3b0;box-shadow:0 0 30px rgba(255,204,102,0.5),inset 0 -3px 0 rgba(0,0,0,0.3);animation:glow 2s ease-in-out infinite}
+  @keyframes glow{0%,100%{box-shadow:0 0 30px rgba(255,204,102,0.5),inset 0 -3px 0 rgba(0,0,0,0.3)}50%{box-shadow:0 0 50px rgba(255,204,102,0.8),inset 0 -3px 0 rgba(0,0,0,0.3)}}
+  .countdown{display:flex;justify-content:center;gap:20px;margin:40px 0;flex-wrap:wrap}
+  .countdown-item{background:rgba(0,0,0,0.6);border:3px solid #3a3a3a;padding:20px 24px;min-width:100px;text-align:center;box-shadow:0 0 0 3px #0a0a0a,inset 0 0 20px rgba(0,0,0,0.5)}
+  .countdown-value{font-size:32px;color:#6f6;text-shadow:2px 2px 0 #000,0 0 15px rgba(102,255,102,0.5);letter-spacing:2px}
+  .countdown-label{font-size:9px;color:#888;letter-spacing:2px;margin-top:8px}
+  .release-date{font-size:12px;color:#aaa;letter-spacing:2px;margin-top:20px}
+  .release-date span{color:#fc6;font-size:16px}
+  .dev-progress{margin:40px 0;padding:30px;background:rgba(0,0,0,0.4);border:3px solid #6f6;text-align:center}
+  .dev-progress h3{color:#6f6;font-size:14px;margin-bottom:20px;letter-spacing:2px}
+  .progress-bar-container{background:rgba(0,0,0,0.6);border:3px solid #3a3a3a;height:30px;position:relative;margin:20px 0;overflow:hidden}
+  .progress-bar-fill{height:100%;background:linear-gradient(90deg,#6f6 0%,#4a4 50%,#6f6 100%);background-size:200% 100%;animation:shimmer 2s linear infinite;width:75%;transition:width 0.3s ease}
+  @keyframes shimmer{0%{background-position:200% 0}100%{background-position:-200% 0}}
+  .progress-text{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:12px;color:#fff;letter-spacing:2px;z-index:2}
+  .dev-stages{display:flex;justify-content:space-around;margin-top:20px;flex-wrap:wrap;gap:10px}
+  .dev-stage{font-size:9px;color:#888;padding:8px 12px;border:2px solid #3a3a3a}
+  .dev-stage.completed{color:#6f6;border-color:#6f6;background:rgba(102,255,102,0.1)}
+  .dev-stage.current{color:#fc6;border-color:#fc6;background:rgba(255,204,102,0.1);animation:pulse 2s infinite}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:0.7}}
+  .description-zone{margin:60px 0;padding:60px 40px;background:linear-gradient(180deg,rgba(20,30,20,0.8) 0%,rgba(10,15,10,0.9) 100%);border:4px solid #3a3a3a;box-shadow:0 0 0 4px #0a0a0a,0 0 0 8px #3a3a3a,0 10px 40px rgba(0,0,0,0.5),inset 0 0 30px rgba(0,0,0,0.3)}
+  .description-zone h2{font-size:24px;color:#6f6;text-shadow:3px 3px 0 #030,0 0 15px rgba(102,255,102,0.5);margin-bottom:40px;text-align:center;letter-spacing:3px;line-height:1.6}
+  .description-zone p{font-size:11px;color:#c0c0c0;line-height:2.2;margin-bottom:30px;text-shadow:2px 2px 0 #000;letter-spacing:1px}
+  .preorder-bonus{margin:40px 0;padding:30px;background:linear-gradient(135deg,rgba(255,204,102,0.1) 0%,rgba(255,140,0,0.1) 100%);border:3px solid #fc6;box-shadow:0 0 0 3px #0a0a0a,0 0 30px rgba(255,204,102,0.3);text-align:center}
+  .preorder-bonus h3{font-size:16px;color:#fc6;margin-bottom:20px;letter-spacing:2px}
+  .bonus-list{display:flex;justify-content:center;gap:30px;flex-wrap:wrap;margin-top:20px}
+  .bonus-item{font-size:10px;color:#ddd;letter-spacing:1px;padding:10px 20px;background:rgba(0,0,0,0.4);border:2px solid #fc6}
+  .editions-title{font-size:22px;color:#fc6;text-align:center;margin:60px 0 40px;letter-spacing:3px;text-shadow:3px 3px 0 #000,0 0 15px rgba(255,204,102,0.4)}
+  .editions{display:grid;grid-template-columns:repeat(3,1fr);gap:24px;margin-bottom:60px}
+  .edition{position:relative;padding:40px 24px 30px;background:linear-gradient(180deg,#1a1a1a 0%,#0f0f0f 100%);border:4px solid #3a3a3a;box-shadow:0 0 0 4px #0a0a0a,0 0 0 8px #3a3a3a,0 10px 30px rgba(0,0,0,0.6);text-align:center;transition:transform 0.2s ease}
+  .edition:hover{transform:translateY(-6px)}
+  .edition-name{font-size:14px;letter-spacing:2px;margin-bottom:20px}
+  .edition-price{font-size:28px;margin:20px 0 30px;letter-spacing:2px}
+  .edition-price .currency{font-size:14px;opacity:0.7;margin-left:6px}
+  .edition-features{list-style:none;margin:0 0 30px;padding:0;text-align:left}
+  .edition-features li{font-size:9px;line-height:2;color:#aaa;padding:6px 0 6px 22px;position:relative;letter-spacing:1px;border-bottom:1px dashed #2a2a2a}
+  .edition-features li::before{content:'■';position:absolute;left:0;top:6px;font-size:10px}
+  .edition-btn{font-family:'Press Start 2P',monospace;font-size:11px;color:#fff;padding:16px 24px;letter-spacing:2px;cursor:pointer;position:relative;border:4px solid;box-shadow:inset 0 -4px 0 rgba(0,0,0,0.35),0 6px 15px rgba(0,0,0,0.5);transition:all 0.1s ease;width:100%;margin-bottom:10px}
+  .edition-btn:hover{transform:translateY(-2px)}
+  .edition-btn:active{transform:translateY(3px);box-shadow:inset 0 3px 0 rgba(0,0,0,0.4)}
+  .edition.standard .edition-name{color:#ccc}
+  .edition.standard .edition-price{color:#fff}
+  .edition.standard .edition-features li::before{color:#888}
+  .edition.standard .edition-btn.buy-btn{background:linear-gradient(180deg,#6f6 0%,#4a4 100%);border-color:#0a0}
+  .edition.deluxe{border-color:#fc6;box-shadow:0 0 0 4px #0a0a0a,0 0 0 8px #fc6,0 0 30px rgba(255,204,102,0.3),0 10px 30px rgba(0,0,0,0.6);transform:scale(1.03)}
+  .edition.deluxe:hover{transform:scale(1.03) translateY(-6px)}
+  .edition.deluxe::after{content:'★ РЕКОМЕНДУЕМ';position:absolute;top:-16px;left:50%;transform:translateX(-50%);background:#fc6;color:#000;font-size:9px;padding:6px 14px;letter-spacing:2px;border:3px solid #0a0a0a}
+  .edition.deluxe .edition-name{color:#fc6}
+  .edition.deluxe .edition-price{color:#fff}
+  .edition.deluxe .edition-features li{color:#ddd}
+  .edition.deluxe .edition-features li::before{color:#fc6}
+  .edition.deluxe .edition-btn.buy-btn{background:linear-gradient(180deg,#fc6 0%,#d9a030 100%);border-color:#fff3b0;color:#000}
+  .edition.ultimate{border-color:#c6f}
+  .edition.ultimate:hover{box-shadow:0 0 0 4px #0a0a0a,0 0 0 8px #c6f,0 0 45px rgba(204,102,255,0.6),0 10px 30px rgba(0,0,0,0.6)}
+  .edition.ultimate .edition-name{color:#c6f}
+  .edition.ultimate .edition-price{color:#fff}
+  .edition.ultimate .edition-features li::before{color:#c6f}
+  .edition.ultimate .edition-btn.buy-btn{background:linear-gradient(180deg,#c6f 0%,#94c 100%);border-color:#e0a0ff}
+  .modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.85);z-index:100;display:none;align-items:center;justify-content:center;backdrop-filter:blur(10px)}
+  .modal-overlay.active{display:flex}
+  .modal{background:linear-gradient(135deg,#1a1a1a 0%,#0f0f0f 100%);border:4px solid #3a3a3a;box-shadow:0 0 0 4px #0a0a0a,0 0 0 8px #3a3a3a,0 0 60px rgba(102,255,102,0.4),0 20px 60px rgba(0,0,0,0.8);padding:50px;max-width:600px;width:90%;position:relative;animation:modalSlide 0.4s ease;max-height:90vh;overflow-y:auto}
+  @keyframes modalSlide{from{opacity:0;transform:translateY(-30px) scale(0.95)}to{opacity:1;transform:translateY(0) scale(1)}}
+  .modal-close{position:absolute;top:20px;right:20px;font-size:20px;color:#888;cursor:pointer;background:rgba(0,0,0,0.5);border:3px solid #555;width:40px;height:40px;display:flex;align-items:center;justify-content:center;transition:all 0.2s ease;z-index:10}
+  .modal-close:hover{color:#fff;border-color:#f44;background:rgba(255,0,0,0.2)}
+  .modal-title{font-size:24px;color:#6f6;margin-bottom:30px;text-align:center;letter-spacing:3px}
+  .modal-edition-name{font-size:18px;margin-bottom:20px;text-align:center}
+  .modal-price{font-size:36px;color:#fc6;text-align:center;margin-bottom:30px;letter-spacing:3px}
+  .modal-features{list-style:none;margin:0 0 30px;padding:0}
+  .modal-features li{font-size:10px;line-height:2;color:#ccc;padding:8px 0 8px 28px;position:relative;border-bottom:1px dashed #2a2a2a}
+  .modal-features li::before{content:'✓';position:absolute;left:0;color:#6f6;font-size:14px}
+  .modal-input{font-family:'Press Start 2P',monospace;font-size:11px;width:100%;padding:16px;background:rgba(0,0,0,0.6);border:3px solid #555;color:#fff;margin-bottom:20px;letter-spacing:1px;box-shadow:inset 0 2px 8px rgba(0,0,0,0.5);transition:all 0.2s ease}
+  .modal-input:focus{outline:none;border-color:#6f6}
+  .modal-input::placeholder{color:#666}
+  .modal-buy-btn{font-family:'Press Start 2P',monospace;font-size:14px;color:#fff;background:linear-gradient(180deg,#6f6 0%,#4a4 100%);border:4px solid #0a0;padding:18px 30px;letter-spacing:3px;cursor:pointer;width:100%;position:relative;box-shadow:0 0 0 4px #0a0a0a,0 0 0 8px #0a0,inset 0 -4px 0 rgba(0,0,0,0.3);transition:all 0.1s ease}
+  .modal-buy-btn:hover{background:linear-gradient(180deg,#8f8 0%,#6c6 100%);box-shadow:0 0 30px rgba(102,255,102,0.6);transform:translateY(-2px)}
+  .modal-buy-btn:active{transform:translateY(4px)}
+  .balance-info{background:rgba(255,204,102,0.1);border:2px solid #fc6;padding:15px;margin-bottom:20px;text-align:center}
+  .balance-info .label{font-size:9px;color:#aaa;letter-spacing:2px;margin-bottom:8px}
+  .balance-info .amount{font-size:24px;color:#fc6;letter-spacing:2px;text-shadow:2px 2px 0 #000}
+  .balance-info .amount.low{color:#f44}
+  .balance-info .amount.ok{color:#6f6}
+  .error-message{background:rgba(255,0,0,0.15);border:3px solid #f44;padding:20px;margin:20px 0;text-align:center;animation:shake 0.5s;display:none}
+  .error-message.active{display:block}
+  @keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-10px)}75%{transform:translateX(10px)}}
+  .error-message .error-icon{font-size:40px;margin-bottom:10px}
+  .error-message .error-title{font-size:14px;color:#f44;letter-spacing:2px;margin-bottom:10px}
+  .error-message .error-text{font-size:10px;color:#faa;letter-spacing:1px;line-height:1.8}
+  .error-message .error-amount{font-size:11px;color:#fc6;margin-top:10px}
+  .success-message{background:rgba(0,255,0,0.15);border:3px solid #6f6;padding:20px;margin:20px 0;text-align:center;animation:fadeIn 0.5s;display:none}
+  .success-message.active{display:block}
+  .success-message .success-icon{font-size:40px;margin-bottom:10px}
+  .success-message .success-title{font-size:14px;color:#6f6;letter-spacing:2px;margin-bottom:10px}
+  .success-message .success-text{font-size:10px;color:#afa;letter-spacing:1px;line-height:1.8}
+  .download-stage{text-align:center}
+  .download-icon{font-size:60px;margin-bottom:20px;animation:pulse 1.5s ease-in-out infinite}
+  .download-text{font-size:12px;color:#aaa;margin-bottom:20px;letter-spacing:2px}
+  .progress-container{background:rgba(0,0,0,0.6);border:4px solid #3a3a3a;height:40px;position:relative;margin-bottom:20px;overflow:hidden}
+  .progress-bar{height:100%;background:linear-gradient(90deg,#6f6 0%,#4a4 50%,#6f6 100%);background-size:200% 100%;animation:shimmer 2s linear infinite;width:0%;transition:width 0.3s ease;position:relative}
+  .progress-bar::after{content:'';position:absolute;top:0;left:0;right:0;height:50%;background:rgba(255,255,255,0.2)}
+  .progress-text{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:14px;color:#fff;letter-spacing:2px;z-index:2}
+  .download-info{font-size:10px;color:#888;margin-top:15px;letter-spacing:1px}
+  .download-info span{color:#6f6}
+  .launch-ready{text-align:center}
+  .launch-ready .big-icon{font-size:80px;margin-bottom:20px;animation:pulse 1.5s ease-in-out infinite}
+  .launch-ready .sub-text{font-size:11px;color:#aaa;margin-bottom:30px;letter-spacing:2px}
+  .launch-btn{font-family:'Press Start 2P',monospace;font-size:16px;color:#000;background:linear-gradient(180deg,#fc6 0%,#d9a030 100%);border:4px solid #fff3b0;padding:20px 40px;letter-spacing:3px;cursor:pointer;position:relative;box-shadow:0 0 0 4px #0a0a0a,0 0 0 8px #fc6,0 0 40px rgba(255,204,102,0.5),inset 0 -4px 0 rgba(0,0,0,0.3);transition:all 0.15s ease}
+  .launch-btn:hover{background:linear-gradient(180deg,#ffdd88 0%,#fc6 100%);box-shadow:0 0 60px rgba(255,204,102,0.8);transform:translateY(-2px)}
+  .alt-option{margin-top:20px;font-size:10px;color:#888;letter-spacing:1px}
+  .alt-option a{color:#6cf;cursor:pointer;text-decoration:underline}
+  .alt-option a:hover{color:#fff}
+  .top-up-btn{font-family:'Press Start 2P',monospace;font-size:10px;color:#000;background:linear-gradient(180deg,#fc6 0%,#d9a030 100%);border:3px solid #fff3b0;padding:10px 20px;cursor:pointer;letter-spacing:1px;margin-top:15px;transition:all 0.15s ease}
+  .top-up-btn:hover{background:linear-gradient(180deg,#ffdd88 0%,#fc6 100%);transform:translateY(-2px)}
+  .payment-methods{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:20px 0}
+  .payment-method{background:rgba(0,0,0,0.4);border:3px solid #3a3a3a;padding:18px;cursor:pointer;text-align:center;transition:all 0.15s ease}
+  .payment-method:hover{border-color:#6f6;background:rgba(102,255,102,0.05);transform:translateY(-2px)}
+  .payment-method.selected{border-color:#6f6;background:rgba(102,255,102,0.1);box-shadow:0 0 20px rgba(102,255,102,0.3)}
+  .payment-method .pm-icon{font-size:32px;margin-bottom:8px}
+  .payment-method .pm-title{font-size:10px;color:#fff;letter-spacing:1px;margin-bottom:4px}
+  .payment-method .pm-desc{font-size:8px;color:#888;letter-spacing:1px}
+  .card-form{background:rgba(0,0,0,0.4);border:3px solid #3a3a3a;padding:25px;margin:20px 0;display:none}
+  .card-form.active{display:block}
+  .card-visual{position:relative;width:100%;max-width:380px;height:220px;margin:0 auto 25px;border-radius:16px;padding:25px;color:#fff;font-family:'Courier New',monospace;box-shadow:0 15px 40px rgba(0,0,0,0.5),inset 0 1px 0 rgba(255,255,255,0.2);overflow:hidden;background:linear-gradient(135deg,#1a1a2e 0%,#16213e 50%,#0f3460 100%)}
+  .card-visual.visa{background:linear-gradient(135deg,#1a1f71 0%,#2d4ed8 50%,#1a1f71 100%)}
+  .card-visual.mastercard{background:linear-gradient(135deg,#ff6b00 0%,#eb001b 50%,#d9230f 100%)}
+  .card-visual.mir{background:linear-gradient(135deg,#00a3e0 0%,#0077c8 50%,#004b8d 100%)}
+  .card-visual::before{content:'';position:absolute;top:-50%;right:-50%;width:200%;height:200%;background:radial-gradient(circle,rgba(255,255,255,0.1) 0%,transparent 70%);pointer-events:none}
+  .card-chip{position:absolute;top:25px;left:25px;width:45px;height:35px;background:linear-gradient(135deg,#f0c674 0%,#d4a857 50%,#b8860b 100%);border-radius:6px;box-shadow:inset 0 0 5px rgba(0,0,0,0.3)}
+  .card-chip::before{content:'';position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:30px;height:22px;border:1px solid rgba(0,0,0,0.3);border-radius:3px}
+  .card-contactless{position:absolute;top:28px;left:80px;font-size:20px;opacity:0.8;transform:rotate(90deg)}
+  .card-brand{position:absolute;top:25px;right:25px;font-size:22px;font-weight:bold;letter-spacing:1px;font-style:italic;font-family:'Arial',sans-serif}
+  .card-number{position:absolute;top:95px;left:25px;right:25px;font-size:20px;letter-spacing:3px;text-shadow:1px 1px 2px rgba(0,0,0,0.5);font-family:'Courier New',monospace}
+  .card-info-row{position:absolute;bottom:25px;left:25px;right:25px;display:flex;justify-content:space-between;align-items:flex-end}
+  .card-holder-label,.card-exp-label{font-size:8px;opacity:0.7;letter-spacing:1px;margin-bottom:4px;text-transform:uppercase}
+  .card-holder-name,.card-exp-date{font-size:13px;letter-spacing:2px;text-shadow:1px 1px 2px rgba(0,0,0,0.5);font-family:'Courier New',monospace}
+  .card-form-fields{display:grid;gap:15px}
+  .card-field{position:relative}
+  .card-field label{display:block;font-size:9px;color:#aaa;letter-spacing:1px;margin-bottom:6px}
+  .card-field input{font-family:'Courier New',monospace;font-size:13px;width:100%;padding:14px;background:rgba(0,0,0,0.6);border:3px solid #3a3a3a;color:#fff;letter-spacing:2px;transition:all 0.2s ease}
+  .card-field input:focus{outline:none;border-color:#6f6;box-shadow:0 0 15px rgba(102,255,102,0.3)}
+  .card-field input.invalid{border-color:#f44;box-shadow:0 0 15px rgba(255,68,68,0.3)}
+  .card-field-row{display:grid;grid-template-columns:1fr 1fr;gap:15px}
+  .card-field .field-hint{font-size:8px;color:#666;margin-top:4px;letter-spacing:1px}
+  .card-field .field-hint.error{color:#f44}
+  .card-field .field-hint.success{color:#6f6}
+  .card-security-note{display:flex;align-items:center;gap:10px;padding:12px;background:rgba(102,255,102,0.05);border:2px solid rgba(102,255,102,0.3);margin-top:15px;font-size:9px;color:#afa;letter-spacing:1px;line-height:1.6}
+  .card-security-note .lock-icon{font-size:20px}
+  .pay-btn{font-family:'Press Start 2P',monospace;font-size:12px;color:#000;background:linear-gradient(180deg,#6f6 0%,#4a4 100%);border:3px solid #0a0;padding:16px;letter-spacing:2px;cursor:pointer;width:100%;margin-top:15px;transition:all 0.15s ease;box-shadow:inset 0 -3px 0 rgba(0,0,0,0.3),0 4px 15px rgba(0,0,0,0.5)}
+  .pay-btn:hover{background:linear-gradient(180deg,#8f8 0%,#6c6 100%);transform:translateY(-2px);box-shadow:0 0 25px rgba(102,255,102,0.5),inset 0 -3px 0 rgba(0,0,0,0.3)}
+  .pay-btn:disabled{opacity:0.5;cursor:not-allowed;transform:none}
+  .processing-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.9);z-index:500;display:none;align-items:center;justify-content:center;flex-direction:column;backdrop-filter:blur(10px)}
+  .processing-overlay.active{display:flex}
+  .processing-card{background:linear-gradient(135deg,#1a1a1a 0%,#0f0f0f 100%);border:4px solid #3a3a3a;padding:50px;text-align:center;max-width:500px;width:90%;animation:modalSlide 0.4s ease}
+  .processing-spinner{width:80px;height:80px;margin:0 auto 25px;border:6px solid #3a3a3a;border-top-color:#6f6;border-radius:50%;animation:spin 1s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .processing-title{font-size:16px;color:#6f6;letter-spacing:2px;margin-bottom:15px}
+  .processing-text{font-size:10px;color:#aaa;letter-spacing:1px;line-height:1.8;margin-bottom:20px}
+  .processing-steps{text-align:left;margin:20px 0}
+  .processing-step{display:flex;align-items:center;gap:12px;padding:8px 0;font-size:10px;color:#888;letter-spacing:1px;transition:all 0.3s ease}
+  .processing-step.active{color:#fc6}
+  .processing-step.done{color:#6f6}
+  .processing-step .step-icon{font-size:16px;width:24px;text-align:center}
+  .processing-step .step-check{color:#6f6}
+  .email-modal{max-width:650px;padding:0;background:#fff;color:#333;font-family:'Segoe UI',Arial,sans-serif;overflow:hidden}
+  .email-header-bar{background:#f1f3f4;padding:12px 20px;border-bottom:1px solid #dadce0;display:flex;align-items:center;justify-content:space-between}
+  .email-header-bar .gmail-logo{font-size:14px;color:#5f6368;font-weight:bold;display:flex;align-items:center;gap:8px}
+  .email-header-bar .gmail-logo .gmail-icon{color:#ea4335;font-size:20px}
+  .email-header-bar .email-actions span{font-size:11px;color:#5f6368;cursor:pointer;padding:6px 12px;border-radius:4px;background:#fff;border:1px solid #dadce0}
+  .email-header-bar .email-actions span:hover{background:#f8f9fa}
+  .email-subject-bar{padding:20px 30px;border-bottom:1px solid #e8eaed;background:#fff}
+  .email-subject{font-size:22px;color:#202124;font-weight:400;font-family:'Google Sans','Roboto',Arial,sans-serif;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+  .email-subject .label{background:#d93025;color:#fff;font-size:10px;padding:3px 8px;border-radius:3px;font-weight:500}
+  .email-labels{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+  .email-labels .label-inbox{font-size:11px;color:#5f6368;background:#f1f3f4;padding:4px 10px;border-radius:12px}
+  .email-meta-bar{padding:16px 30px;border-bottom:1px solid #e8eaed;display:flex;align-items:center;gap:14px;background:#fff;flex-wrap:wrap}
+  .email-avatar{width:40px;height:40px;border-radius:50%;background:linear-gradient(135deg,#4285f4,#34a853);color:#fff;display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:bold;flex-shrink:0}
+  .email-sender-info{flex:1;min-width:200px}
+  .email-sender-name{font-size:14px;color:#202124;font-weight:bold;font-family:'Google Sans','Roboto',Arial,sans-serif}
+  .email-sender-address{font-size:12px;color:#5f6368;font-family:'Roboto',Arial,sans-serif}
+  .email-to-info{font-size:12px;color:#5f6368;font-family:'Roboto',Arial,sans-serif}
+  .email-date{font-size:12px;color:#5f6368;font-family:'Roboto',Arial,sans-serif}
+  .email-body{padding:30px;background:#fff;color:#202124;font-family:'Roboto',Arial,sans-serif;line-height:1.7}
+  .email-body .greeting{font-size:15px;margin-bottom:20px;color:#202124}
+  .email-body .main-text{font-size:14px;color:#3c4043;margin-bottom:15px}
+  .email-body .order-box{background:#f8f9fa;border-left:4px solid #34a853;padding:20px;margin:20px 0;border-radius:4px}
+  .email-body .order-box .order-title{font-size:13px;color:#188038;font-weight:bold;margin-bottom:12px;letter-spacing:0.5px}
+  .email-body .order-row{display:flex;justify-content:space-between;padding:6px 0;font-size:13px;color:#3c4043;border-bottom:1px dashed #dadce0;flex-wrap:wrap;gap:8px}
+  .email-body .order-row:last-child{border-bottom:none;padding-top:10px;font-weight:bold;color:#202124;font-size:14px}
+  .email-body .order-row .label-name{color:#5f6368}
+  .email-body .key-box{background:linear-gradient(135deg,#e8f0fe,#f8f9fa);border:2px dashed #4285f4;padding:20px;margin:20px 0;text-align:center;border-radius:8px}
+  .email-body .key-label{font-size:11px;color:#5f6368;letter-spacing:2px;margin-bottom:8px;text-transform:uppercase}
+  .email-body .key-code{font-size:20px;color:#1a73e8;font-family:'Courier New',monospace;font-weight:bold;letter-spacing:3px}
+  .email-body .bonus-section{background:linear-gradient(135deg,#fef7e0,#fff8e1);border:2px solid #fbbc04;padding:20px;margin:20px 0;border-radius:8px}
+  .email-body .bonus-title{font-size:14px;color:#ea8600;font-weight:bold;margin-bottom:12px}
+  .email-body .bonus-list{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+  .email-body .bonus-list span{background:#fff;border:1px solid #fbbc04;padding:6px 12px;border-radius:16px;font-size:12px;color:#3c4043}
+  .email-body .release-info{background:#fce8e6;border-left:4px solid #ea4335;padding:15px 20px;margin:20px 0;border-radius:4px;font-size:13px;color:#c5221f}
+  .email-body .release-info strong{color:#a50e0e}
+  .email-body .payment-info{background:#e8f5e9;border-left:4px solid #34a853;padding:15px 20px;margin:20px 0;border-radius:4px;font-size:13px;color:#1b5e20}
+  .email-body .signature{margin-top:30px;padding-top:20px;border-top:1px solid #e8eaed;font-size:12px;color:#5f6368;line-height:1.8}
+  .email-body .signature .company{color:#202124;font-weight:bold;font-size:13px}
+  .email-body .footer-note{margin-top:20px;font-size:11px;color:#80868b;font-style:italic;line-height:1.6}
+  .email-footer-bar{background:#f8f9fa;padding:15px 30px;border-top:1px solid #e8eaed;display:flex;justify-content:space-between;align-items:center;font-size:11px;color:#5f6368;font-family:'Roboto',Arial,sans-serif;flex-wrap:wrap;gap:10px}
+  .email-footer-bar a{color:#1a73e8;text-decoration:none;cursor:pointer}
+  .email-close-btn{font-family:'Press Start 2P',monospace;font-size:11px;color:#fff;background:linear-gradient(180deg,#1a73e8,#1557b0);border:3px solid #4285f4;padding:14px 28px;cursor:pointer;letter-spacing:2px;width:100%;transition:all 0.15s ease}
+  .email-close-btn:hover{background:linear-gradient(180deg,#4285f4,#1a73e8);transform:translateY(-2px)}
+  .founder-badge{display:inline-block;background:linear-gradient(135deg,#ffd700,#ffaa00);color:#000;font-size:10px;padding:6px 14px;letter-spacing:2px;border:2px solid #fff3b0;box-shadow:0 0 20px rgba(255,215,0,0.5);margin:10px 0;animation:founderBadgeGlow 2s infinite}
+  @keyframes founderBadgeGlow{0%,100%{box-shadow:0 0 20px rgba(255,215,0,0.5)}50%{box-shadow:0 0 35px rgba(255,215,0,0.9)}}
+  .founder-welcome{background:linear-gradient(135deg,rgba(255,215,0,0.15) 0%,rgba(255,170,0,0.1) 100%);border:3px solid #ffd700;padding:20px;margin:20px 0;text-align:center;box-shadow:0 0 30px rgba(255,215,0,0.3)}
+  .founder-welcome .crown{font-size:40px;margin-bottom:10px;animation:float 2s ease-in-out infinite}
+  .founder-welcome .title{font-size:14px;color:#ffd700;letter-spacing:3px;margin-bottom:10px;text-shadow:2px 2px 0 #000}
+  .founder-welcome .desc{font-size:10px;color:#ffe680;letter-spacing:1px;line-height:1.8}
+  .founder-perks{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:15px}
+  .founder-perks .perk{background:rgba(0,0,0,0.4);border:2px solid #ffd700;padding:10px;font-size:9px;color:#ffd700;letter-spacing:1px}
+  .notification{position:fixed;top:20px;right:20px;background:linear-gradient(135deg,#1a4a1a 0%,#0f2f0f 100%);border:3px solid #6f6;box-shadow:0 0 30px rgba(102,255,102,0.5),0 10px 40px rgba(0,0,0,0.8);padding:20px 24px;z-index:600;display:none;animation:slideInRight 0.4s ease;max-width:380px}
+  .notification.active{display:block}
+  .notification.error{background:linear-gradient(135deg,#4a1a1a 0%,#2f0f0f 100%);border-color:#f44;box-shadow:0 0 30px rgba(255,0,0,0.5),0 10px 40px rgba(0,0,0,0.8)}
+  .notification.error .notification-title{color:#f44}
+  .notification.founder{background:linear-gradient(135deg,#4a3a0a 0%,#2f2505 100%);border-color:#ffd700;box-shadow:0 0 40px rgba(255,215,0,0.6),0 10px 40px rgba(0,0,0,0.8)}
+  .notification.founder .notification-title{color:#ffd700}
+  @keyframes slideInRight{from{opacity:0;transform:translateX(100px)}to{opacity:1;transform:translateX(0)}}
+  .notification-title{font-size:12px;color:#6f6;margin-bottom:10px;letter-spacing:2px}
+  .notification-text{font-size:9px;color:#ccc;line-height:1.8}
+  .notification-close{position:absolute;top:8px;right:8px;font-size:14px;color:#888;cursor:pointer;background:rgba(0,0,0,0.5);border:2px solid #555;width:28px;height:28px;display:flex;align-items:center;justify-content:center}
+  .notification-close:hover{color:#fff;border-color:#f44}
+  .launcher-overlay{position:fixed;inset:0;background:#0a0a0a;z-index:300;display:none;flex-direction:column}
+  .launcher-overlay.active{display:flex}
+  .launcher-titlebar{height:44px;background:#0d0d0d;display:flex;align-items:center;justify-content:space-between;padding:0 16px;border-bottom:1px solid #1a1a1a}
+  .launcher-titlebar .title-area{display:flex;align-items:center;gap:12px}
+  .launcher-titlebar .title{font-size:10px;color:#888;letter-spacing:1px}
+  .launcher-controls{display:flex}
+  .launcher-controls .ctrl{width:46px;height:44px;background:transparent;border:none;font-size:12px;color:#888;cursor:pointer;transition:all 0.15s ease;font-family:'Segoe UI',sans-serif}
+  .launcher-controls .ctrl:hover{background:#2a2a2a;color:#fff}
+  .launcher-controls .ctrl.close:hover{background:#e81123;color:#fff}
+  .launcher-body{display:flex;flex:1;overflow:hidden}
+  .launcher-sidebar{width:240px;background:#0f0f0f;border-right:1px solid #1a1a1a;display:flex;flex-direction:column}
+  .launcher-logo{padding:24px 20px;text-align:center;border-bottom:1px solid #1a1a1a}
+  .launcher-logo .logo-text{font-size:16px;color:#6f6;letter-spacing:4px}
+  .launcher-logo .version{font-size:8px;color:#555;margin-top:6px}
+  .sidebar-menu{padding:12px 0;flex:1}
+  .sidebar-item{font-size:9px;color:#666;padding:14px 24px;cursor:pointer;letter-spacing:1px;transition:all 0.15s ease;display:flex;align-items:center;gap:12px;border-left:3px solid transparent}
+  .sidebar-item:hover{color:#fff;background:rgba(255,255,255,0.03)}
+  .sidebar-item.active{color:#6f6;background:rgba(102,255,102,0.05);border-left-color:#6f6}
+  .sidebar-item .ico{font-size:16px;width:24px;text-align:center}
+  .sidebar-footer{padding:16px 24px;border-top:1px solid #1a1a1a;display:flex;align-items:center;gap:12px}
+  .user-avatar{width:36px;height:36px;background:linear-gradient(135deg,#6f6,#4a4);border-radius:4px;display:flex;align-items:center;justify-content:center;font-size:16px;border:2px solid #3a3a3a}
+  .user-avatar.founder{background:linear-gradient(135deg,#ffd700,#ffaa00);border-color:#fff3b0;box-shadow:0 0 15px rgba(255,215,0,0.5)}
+  .user-info{flex:1}
+  .user-name{font-size:9px;color:#fff}
+  .user-status{font-size:7px;color:#6f6;margin-top:3px}
+  .user-status.founder{color:#ffd700}
+  .launcher-main{flex:1;overflow-y:auto;background:#111}
+  .launcher-main::-webkit-scrollbar{width:8px}
+  .launcher-main::-webkit-scrollbar-track{background:#0a0a0a}
+  .launcher-main::-webkit-scrollbar-thumb{background:#2a2a2a}
+  .launcher-page{display:none;padding:30px 40px}
+  .launcher-page.active{display:block}
+  .launcher-hero{position:relative;height:320px;background:linear-gradient(135deg,#1a3a1a 0%,#0a1a0a 50%,#1a2a3a 100%);overflow:hidden;display:flex;align-items:flex-end;padding:40px;margin-bottom:30px}
+  .launcher-hero h1{font-size:32px;color:#6f6;margin-bottom:12px;letter-spacing:4px;position:relative;z-index:2}
+  .launcher-hero p{font-size:11px;color:#aaa;letter-spacing:2px;position:relative;z-index:2}
+  .launcher-section-title{font-size:14px;color:#fc6;margin-bottom:20px;letter-spacing:2px;padding-bottom:12px;border-bottom:2px solid #1a1a1a}
+  .launcher-editions{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;margin-bottom:40px}
+  .launcher-edition{background:#1a1a1a;border:2px solid #2a2a2a;padding:24px 20px;text-align:center;transition:all 0.2s ease;position:relative}
+  .launcher-edition:hover{border-color:#444;transform:translateY(-3px)}
+  .launcher-edition.owned{border-color:#6f6;background:rgba(102,255,102,0.05)}
+  .launcher-edition.owned::after{content:'✓ КУПЛЕНО';position:absolute;top:12px;right:12px;background:#6f6;color:#000;font-size:7px;padding:4px 8px}
+  .le-name{font-size:11px;margin-bottom:12px;letter-spacing:2px}
+  .le-price{font-size:20px;margin-bottom:16px;letter-spacing:2px}
+  .le-features{list-style:none;margin:0 0 16px;padding:0;text-align:left}
+  .le-features li{font-size:8px;line-height:1.8;color:#888;padding:3px 0 3px 16px;position:relative}
+  .le-features li::before{content:'■';position:absolute;left:0;font-size:7px;color:#555}
+  .le-btn{font-family:'Press Start 2P',monospace;font-size:9px;padding:12px 16px;width:100%;cursor:pointer;border:2px solid;letter-spacing:2px;transition:all 0.15s ease;background:none;outline:none}
+  .le-btn:hover{transform:translateY(-2px)}
+  .le-btn.buy{color:#fff;background:linear-gradient(180deg,#5a5 0%,#3a3 100%);border-color:#6f6}
+  .le-btn.play{color:#000;background:linear-gradient(180deg,#fc6 0%,#d9a030 100%);border-color:#fc6}
+  .le-btn.install{color:#fff;background:linear-gradient(180deg,#6cf 0%,#48a 100%);border-color:#6cf}
+  .settings-block{background:#1a1a1a;border:2px solid #2a2a2a;padding:24px;margin-bottom:20px}
+  .settings-block h3{font-size:11px;color:#6ff;margin-bottom:16px;letter-spacing:2px}
+  .setting-row{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid #2a2a2a;font-size:9px;color:#888}
+  .setting-row:last-child{border-bottom:none}
+  .setting-val{color:#6f6}
+  .setting-val.founder{color:#ffd700}
+  .library-empty{text-align:center;padding:100px 20px;color:#555}
+  .library-empty .big-ico{font-size:80px;margin-bottom:20px;opacity:0.3}
+  .library-empty p{font-size:10px;letter-spacing:2px}
+  .community-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+  .community-block{background:#1a1a1a;border:2px solid #2a2a2a;padding:24px}
+  .community-block h3{font-size:11px;color:#6ff;margin-bottom:16px;letter-spacing:2px}
+  .stat-row{display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid #2a2a2a;font-size:9px;color:#888}
+  .stat-row:last-child{border-bottom:none}
+  .stat-val{color:#6f6}
+  .download-block{background:#1a1a1a;border:2px solid #2a2a2a;padding:40px;text-align:center;margin-bottom:20px}
+  .download-block h3{font-size:14px;color:#6f6;margin-bottom:20px;letter-spacing:2px}
+  
+  /* ===== ИГРОВОЙ ЭКРАН С HUD ===== */
+  .game-screen{position:fixed;inset:0;background:#000;z-index:500;display:none}
+  .game-screen.active{display:flex;flex-direction:column}
+  .game-screen canvas{width:100%;height:100%;display:block}
+  .game-hud{position:absolute;top:0;left:0;right:0;padding:15px 20px;display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none;z-index:10}
+  .game-hud-left{background:rgba(0,0,0,0.6);border:2px solid #6f6;padding:12px 18px;backdrop-filter:blur(5px)}
+  .game-hud-title{font-family:'Press Start 2P',monospace;font-size:14px;color:#6f6;letter-spacing:2px;margin-bottom:8px;text-shadow:2px 2px 0 #000}
+  .game-hud-info{font-family:'Press Start 2P',monospace;font-size:9px;color:#aaa;letter-spacing:1px;line-height:2}
+  .game-hud-info span{color:#6f6}
+  .game-hud-right{background:rgba(0,0,0,0.6);border:2px solid #fc6;padding:12px 18px;backdrop-filter:blur(5px);text-align:right}
+  .game-hud-zone{font-family:'Press Start 2P',monospace;font-size:12px;color:#fc6;letter-spacing:2px;margin-bottom:6px;text-shadow:2px 2px 0 #000}
+  .game-hud-coords{font-family:'Press Start 2P',monospace;font-size:9px;color:#aaa;letter-spacing:1px}
+  .game-crosshair{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:24px;height:24px;pointer-events:none;z-index:10}
+  .game-crosshair::before,.game-crosshair::after{content:'';position:absolute;background:#fff;mix-blend-mode:difference;box-shadow:0 0 3px rgba(0,0,0,0.8)}
+  .game-crosshair::before{left:11px;top:0;width:2px;height:24px}
+  .game-crosshair::after{top:11px;left:0;height:2px;width:24px}
+  .game-prompt{position:absolute;bottom:30px;left:50%;transform:translateX(-50%);background:rgba(0,0,0,0.7);border:2px solid #6f6;padding:12px 24px;font-family:'Press Start 2P',monospace;font-size:10px;color:#6f6;letter-spacing:2px;pointer-events:none;z-index:10;text-align:center;backdrop-filter:blur(5px)}
+  .game-prompt .key{display:inline-block;background:#6f6;color:#000;padding:2px 8px;margin:0 3px;border-radius:2px;font-weight:bold}
+  .game-zone-indicator{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font-family:'Press Start 2P',monospace;font-size:28px;color:#fff;text-shadow:3px 3px 0 #000,0 0 30px rgba(255,255,255,0.5);letter-spacing:4px;pointer-events:none;z-index:10;opacity:0;transition:opacity 0.5s ease}
+  .game-zone-indicator.show{opacity:1;animation:zoneFade 3s ease}
+  @keyframes zoneFade{0%{opacity:0;transform:translate(-50%,-50%) scale(0.8)}20%{opacity:1;transform:translate(-50%,-50%) scale(1)}80%{opacity:1}100%{opacity:0;transform:translate(-50%,-50%) scale(1.1)}}
+  .game-rt-badge{position:absolute;top:15px;left:50%;transform:translateX(-50%);background:linear-gradient(135deg,rgba(102,255,102,0.2),rgba(102,204,255,0.2));border:2px solid #6cf;padding:6px 16px;font-family:'Press Start 2P',monospace;font-size:9px;color:#6cf;letter-spacing:2px;pointer-events:none;z-index:10;backdrop-filter:blur(5px);box-shadow:0 0 20px rgba(102,204,255,0.3)}
+  .game-rt-badge .rt-icon{color:#6f6;margin-right:6px}
+  
+  .download-page-header{margin:60px 0;padding:60px 40px;background:linear-gradient(135deg,#1a3a3a 0%,#0f2020 100%);border:4px solid #3a3a3a;box-shadow:0 0 0 4px #0a0a0a,0 0 0 8px #3a3a3a,0 10px 40px rgba(0,0,0,0.5);text-align:center}
+  .download-page-header h2{font-size:32px;color:#6cf;text-shadow:3px 3px 0 #000,0 0 20px rgba(102,204,255,0.5);letter-spacing:4px;margin-bottom:15px}
+  .download-page-header p{font-size:11px;color:#aaa;letter-spacing:2px}
+  .download-options{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:30px;margin:60px 0}
+  .download-card{background:linear-gradient(180deg,#1a1a1a 0%,#0f0f0f 100%);border:4px solid #3a3a3a;box-shadow:0 0 0 4px #0a0a0a,0 0 0 8px #3a3a3a,0 10px 30px rgba(0,0,0,0.6);padding:40px 30px;text-align:center;transition:transform 0.2s ease}
+  .download-card:hover{transform:translateY(-6px)}
+  .download-card .icon{font-size:60px;margin-bottom:20px}
+  .download-card h3{font-size:18px;color:#6cf;margin-bottom:20px;letter-spacing:2px}
+  .download-card p{font-size:10px;color:#aaa;line-height:2;margin-bottom:30px}
+  .download-card .big-btn{font-family:'Press Start 2P',monospace;font-size:12px;color:#fff;background:linear-gradient(180deg,#6cf 0%,#48a 100%);border:4px solid #6cf;padding:18px 30px;cursor:pointer;letter-spacing:2px;box-shadow:inset 0 -4px 0 rgba(0,0,0,0.3),0 6px 15px rgba(0,0,0,0.5);transition:all 0.15s ease;width:100%}
+  .download-card .big-btn:hover{background:linear-gradient(180deg,#8cf 0%,#6cf 100%);box-shadow:0 0 20px rgba(102,204,255,0.5);transform:translateY(-2px)}
+  .download-card .info{font-size:9px;color:#666;margin-top:15px;letter-spacing:1px}
+  .blog-header{margin:60px 0 40px;padding:50px 40px;background:linear-gradient(135deg,#1a2030 0%,#0f1520 100%);border:4px solid #3a3a3a;box-shadow:0 0 0 4px #0a0a0a,0 0 0 8px #3a3a3a,0 10px 40px rgba(0,0,0,0.5);text-align:center}
+  .blog-header h2{font-size:32px;color:#6ff;text-shadow:3px 3px 0 #000,0 0 20px rgba(102,255,255,0.5);letter-spacing:4px;margin-bottom:15px}
+  .blog-header p{font-size:11px;color:#aaa;text-shadow:2px 2px 0 #000;letter-spacing:2px}
+  .blog-filters{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin-bottom:40px}
+  .filter{font-family:'Press Start 2P',monospace;font-size:9px;color:#888;background:rgba(20,20,20,0.6);border:3px solid #3a3a3a;padding:10px 18px;cursor:pointer;letter-spacing:1px;transition:all 0.15s ease;box-shadow:0 0 0 3px #0a0a0a}
+  .filter:hover{color:#fff;border-color:#666}
+  .filter.active{color:#fc6;border-color:#fc6;background:rgba(60,40,10,0.5)}
+  .posts{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:30px;margin-bottom:60px}
+  .post{background:linear-gradient(180deg,#1a1a1a 0%,#0f0f0f 100%);border:4px solid #3a3a3a;box-shadow:0 0 0 4px #0a0a0a,0 0 0 8px #3a3a3a,0 10px 30px rgba(0,0,0,0.6);overflow:hidden;transition:transform 0.2s ease;display:flex;flex-direction:column}
+  .post:hover{transform:translateY(-6px)}
+  .post-cover{height:140px;position:relative;overflow:hidden;border-bottom:4px solid #3a3a3a}
+  .post-cover canvas{width:100%;height:100%;display:block;image-rendering:pixelated}
+  .post-tag{position:absolute;top:12px;left:12px;font-size:8px;padding:6px 10px;letter-spacing:1px;border:3px solid #0a0a0a;box-shadow:0 0 0 2px #000;text-shadow:1px 1px 0 #000}
+  .tag-update{background:#6f6;color:#000}
+  .tag-patch{background:#6ff;color:#000}
+  .tag-event{background:#fc6;color:#000}
+  .tag-guide{background:#c6f;color:#000}
+  .post-body{padding:24px;flex:1;display:flex;flex-direction:column}
+  .post-date{font-size:9px;color:#666;letter-spacing:2px;margin-bottom:12px}
+  .post-title{font-size:14px;color:#fff;line-height:1.6;margin-bottom:16px;letter-spacing:1px}
+  .post-excerpt{font-size:9px;color:#aaa;line-height:2;margin-bottom:20px;flex:1}
+  .post-meta{display:flex;justify-content:space-between;align-items:center;padding-top:16px;border-top:2px dashed #2a2a2a}
+  .post-author{font-size:8px;color:#888;letter-spacing:1px}
+  .post-author span{color:#6f6}
+  @media(max-width:900px){
+    .editions,.launcher-editions{grid-template-columns:1fr}
+    .edition.deluxe{transform:scale(1)}
+    .launcher-sidebar{width:180px}
+    .community-grid{grid-template-columns:1fr}
+    .payment-methods{grid-template-columns:1fr}
+    .card-visual{height:200px}
+    .card-number{font-size:16px;top:90px}
+  }
+  @media(max-width:768px){
+    header{flex-direction:column;align-items:stretch}
+    .nav{justify-content:center}
+    .auth-btn{align-self:center}
+    .logo{font-size:24px}
+    .banner h1{font-size:20px}
+    .banner{padding:40px 20px}
+    .description-zone{padding:40px 20px}
+    .description-zone h2{font-size:16px}
+    .description-zone p{font-size:9px}
+    .editions-title{font-size:14px}
+    .edition-name{font-size:11px}
+    .edition-price{font-size:22px}
+    .edition-btn{font-size:9px;padding:14px}
+    .email-body{padding:20px}
+    .email-subject{font-size:16px}
+    .email-subject-bar,.email-meta-bar{padding:15px 20px}
+    .countdown-item{min-width:70px;padding:15px 12px}
+    .countdown-value{font-size:24px}
+    .modal{padding:30px 20px}
+    .card-visual{height:180px}
+    .card-number{font-size:14px;top:85px;left:20px;right:20px}
+    .card-chip{width:35px;height:28px;top:20px;left:20px}
+    .card-brand{top:20px;right:20px;font-size:18px}
+    .card-info-row{bottom:20px;left:20px;right:20px}
+    .card-field-row{grid-template-columns:1fr}
+    .game-hud-title{font-size:10px}
+    .game-hud-info{font-size:7px}
+    .game-hud-zone{font-size:10px}
+    .game-prompt{font-size:8px;padding:8px 16px}
+  }
+</style>
+</head>
+<body>
+<canvas id="bgCanvas"></canvas>
+<div class="container">
+  <header>
+    <div class="logo">VOXARIA</div>
+    <nav class="nav">
+      <div class="nav-tab active" data-page="home">ГЛАВНАЯ</div>
+      <div class="nav-tab" data-page="blog">БЛОГ</div>
+      <div class="nav-tab" data-page="download">СКАЧАТЬ</div>
+    </nav>
+    <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+      <span class="balance-display" id="headerBalance">💰 $0.00</span>
+      <button class="auth-btn" id="authBtn" onclick="openAuth()">👤 ВОЙТИ</button>
+    </div>
+  </header>
+
+  <div class="page active" id="page-home">
+    <div class="banner">
+      <div class="preorder-badge">🎮 ОТКРЫТ ПРЕДЗАКАЗ</div>
+      <h1>Voxaria уже доступна для предзаказа</h1>
+      <div class="countdown" id="countdown">
+        <div class="countdown-item"><div class="countdown-value" id="days">00</div><div class="countdown-label">ДНЕЙ</div></div>
+        <div class="countdown-item"><div class="countdown-value" id="hours">00</div><div class="countdown-label">ЧАСОВ</div></div>
+        <div class="countdown-item"><div class="countdown-value" id="minutes">00</div><div class="countdown-label">МИНУТ</div></div>
+        <div class="countdown-item"><div class="countdown-value" id="seconds">00</div><div class="countdown-label">СЕКУНД</div></div>
+      </div>
+      <div class="release-date">Дата релиза: <span>13 ИЮЛЯ 2026</span></div>
+      <div class="dev-progress">
+        <h3>📊 ПРОГРЕСС РАЗРАБОТКИ</h3>
+        <div class="progress-bar-container">
+          <div class="progress-bar-fill"></div>
+          <div class="progress-text">85% ЗАВЕРШЕНО</div>
+        </div>
+        <div class="dev-stages">
+          <div class="dev-stage completed">✓ ДВИЖОК</div>
+          <div class="dev-stage completed">✓ 4 ЗОНЫ МИРА</div>
+          <div class="dev-stage completed">✓ ХРАМЫ</div>
+          <div class="dev-stage completed">✓ RAY TRACING</div>
+          <div class="dev-stage current">⚙ МУЛЬТИПЛЕЕР</div>
+          <div class="dev-stage">КВЕСТЫ</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="preorder-bonus">
+      <h3>🎁 БОНУСЫ ПРЕДЗАКАЗА</h3>
+      <p style="font-size:10px;color:#ddd;margin-bottom:20px">Оформите предзаказ до 13 июля и получите эксклюзивные бонусы!</p>
+      <div class="bonus-list">
+        <div class="bonus-item">🎨 Эксклюзивный скин</div>
+        <div class="bonus-item">💎 1000 кристаллов</div>
+        <div class="bonus-item">🐉 Питомец-дракон</div>
+        <div class="bonus-item">⭐ Ранний доступ</div>
+      </div>
+    </div>
+
+    <div class="description-zone">
+      <h2>Что такое Voxaria?</h2>
+      <p>Voxaria - это воксельная RPG-песочница в стиле Hytale с поддержкой трассировки лучей. Исследуйте 4 уникальные зоны: Рыжий Лес, Золотую Пустыню, Ледяные Пики и Вулканические Пустоши. Открывайте древние храмы, сражайтесь с боссами, стройте и крафтите.</p>
+      <p>Реалистичное освещение, отражения в воде, мягкие тени и глобальное освещение благодаря технологии Ray Tracing. Динамичная боевая система, система крафта, питомцы и компаньоны, мультиплеер до 100 игроков.</p>
+      <p>Присоединяйтесь к предзаказу и станьте одним из первых исследователей мира Voxaria!</p>
+
+      <h3 class="editions-title">ВЫБЕРИ СВОЁ ИЗДАНИЕ</h3>
+      <div class="editions">
+        <div class="edition standard">
+          <div class="edition-name">STANDARD</div>
+          <div class="edition-price">19,99<span class="currency">$</span></div>
+          <ul class="edition-features">
+            <li>Полная игра Voxaria</li>
+            <li>Все 4 зоны мира</li>
+            <li>Древние храмы</li>
+            <li>Ray Tracing</li>
+            <li>Одиночная игра</li>
+          </ul>
+          <button class="edition-btn buy-btn" data-edition="standard">ПРЕДЗАКАЗ</button>
+        </div>
+        <div class="edition deluxe">
+          <div class="edition-name">DELUXE</div>
+          <div class="edition-price">34,99<span class="currency">$</span></div>
+          <ul class="edition-features">
+            <li>Всё из Standard</li>
+            <li>Мультиплеер (до 50 игроков)</li>
+            <li>Эксклюзивные питомцы</li>
+            <li>Цифровой артбук</li>
+            <li>Ранний доступ к бета-тесту</li>
+          </ul>
+          <button class="edition-btn buy-btn" data-edition="deluxe">ПРЕДЗАКАЗ</button>
+        </div>
+        <div class="edition ultimate">
+          <div class="edition-name">ULTIMATE</div>
+          <div class="edition-price">69,99<span class="currency">$</span></div>
+          <ul class="edition-features">
+            <li>Всё из Deluxe</li>
+            <li>Мультиплеер (до 100 игроков)</li>
+            <li>Сезонный пропуск на год</li>
+            <li>Легендарный питомец-дракон</li>
+            <li>Имя в титрах игры</li>
+          </ul>
+          <button class="edition-btn buy-btn" data-edition="ultimate">ПРЕДЗАКАЗ</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="page" id="page-blog">
+    <div class="blog-header">
+      <h2>БЛОГ РАЗРАБОТКИ</h2>
+      <p>Новости, обновления и закулисье Voxaria</p>
+    </div>
+    <div class="blog-filters">
+      <div class="filter active" data-filter="all">ВСЕ</div>
+      <div class="filter" data-filter="update">ОБНОВЛЕНИЯ</div>
+      <div class="filter" data-filter="patch">ПАТЧИ</div>
+      <div class="filter" data-filter="event">СОБЫТИЯ</div>
+      <div class="filter" data-filter="guide">ГАЙДЫ</div>
+    </div>
+    <div class="posts" id="postsContainer"></div>
+  </div>
+
+  <div class="page" id="page-download">
+    <div class="download-page-header">
+      <h2>📥 СКАЧАТЬ VOXARIA</h2>
+      <p>Выберите удобный способ получить игру</p>
+    </div>
+    <div class="download-options">
+      <div class="download-card">
+        <div class="icon">🎮</div>
+        <h3>ЛАУНЧЕР VOXARIA</h3>
+        <p>Скачайте наш лаунчер для автоматических обновлений, управления библиотекой и быстрого запуска игры</p>
+        <button class="big-btn" onclick="startLauncherDownload()">📥 СКАЧАТЬ ЛАУНЧЕР</button>
+        <div class="info">Версия 0.85 (Beta) • 142 MB • Windows/Mac/Linux</div>
+      </div>
+      <div class="download-card">
+        <div class="icon">🛒</div>
+        <h3>ОФОРМИТЬ ПРЕДЗАКАЗ</h3>
+        <p>Оформите предзаказ до 13 июля и получите игру сразу в день релиза + эксклюзивные бонусы</p>
+        <button class="big-btn" onclick="switchToPage('home')">🛒 ПЕРЕЙТИ К ПРЕДЗАКАЗУ</button>
+        <div class="info">От 19,99$ • Релиз 13 июля 2026</div>
+      </div>
+      <div class="download-card">
+        <div class="icon">🌐</div>
+        <h3>ИГРАТЬ В БРАУЗЕРЕ</h3>
+        <p>Попробуйте демо-версию прямо сейчас с поддержкой Ray Tracing и 4 зонами мира</p>
+        <button class="big-btn" onclick="playDemo()">▶ ИГРАТЬ СЕЙЧАС</button>
+        <div class="info">Демо-версия • Без регистрации</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Модалка предзаказа -->
+<div class="modal-overlay" id="buyModal">
+  <div class="modal">
+    <div class="modal-close" onclick="closeModal()">✕</div>
+    <div id="stageDownload" class="download-stage">
+      <h2 class="modal-title">СКАЧИВАНИЕ ЛАУНЧЕРА</h2>
+      <div class="modal-edition-name" id="downloadEditionName"></div>
+      <div class="download-icon">📥</div>
+      <div class="download-text">ПОДГОТОВКА ФАЙЛОВ...</div>
+      <div class="progress-container">
+        <div class="progress-bar" id="progressBar"></div>
+        <div class="progress-text" id="progressText">0%</div>
+      </div>
+      <div class="download-info">Размер: <span>142 MB</span> • Скорость: <span id="downloadSpeed">0 MB/s</span></div>
+    </div>
+    <div id="stageReady" class="launch-ready" style="display:none">
+      <h2 class="modal-title">ЛАУНЧЕР ГОТОВ!</h2>
+      <div class="big-icon">🎮</div>
+      <div class="modal-edition-name" id="readyEditionName"></div>
+      <div class="sub-text">Voxaria Launcher v0.85 (Beta)</div>
+      <button class="launch-btn" onclick="openLauncher()">▶ ЗАПУСТИТЬ ЛАУНЧЕР</button>
+      <div class="alt-option">Или <a onclick="showPurchaseStage()">оформить предзаказ отдельно</a></div>
+    </div>
+    <div id="stagePurchase" style="display:none">
+      <h2 class="modal-title">🎮 ОФОРМЛЕНИЕ ПРЕДЗАКАЗА</h2>
+      <div class="modal-edition-name" id="modalEditionName"></div>
+      <div class="modal-price" id="modalPrice"></div>
+      <div class="balance-info">
+        <div class="label">ВАШ БАЛАНС</div>
+        <div class="amount" id="modalBalance">$0.00</div>
+      </div>
+      <ul class="modal-features" id="modalFeatures"></ul>
+      <div style="background:rgba(255,204,102,0.1);border:2px solid #fc6;padding:15px;margin-bottom:20px;font-size:9px;color:#fc6;text-align:center;letter-spacing:1px">
+        🎁 БОНУСЫ ПРЕДЗАКАЗА ВКЛЮЧЕНЫ!<br>
+        <span style="color:#aaa;font-size:8px">Релиз: 13 июля 2026</span>
+      </div>
+      <div style="font-size:11px;color:#fc6;letter-spacing:2px;margin-bottom:12px;text-align:center">💳 ВЫБЕРИТЕ СПОСОБ ОПЛАТЫ</div>
+      <div class="payment-methods">
+        <div class="payment-method" id="pmBalance" onclick="selectPaymentMethod('balance')">
+          <div class="pm-icon">💰</div>
+          <div class="pm-title">С БАЛАНСА</div>
+          <div class="pm-desc" id="pmBalanceDesc">Доступно: $0.00</div>
+        </div>
+        <div class="payment-method" id="pmCard" onclick="selectPaymentMethod('card')">
+          <div class="pm-icon">💳</div>
+          <div class="pm-title">БАНКОВСКАЯ КАРТА</div>
+          <div class="pm-desc">Visa • Mastercard • МИР</div>
+        </div>
+      </div>
+      <div class="card-form" id="cardForm">
+        <div class="card-visual" id="cardVisual">
+          <div class="card-chip"></div>
+          <div class="card-contactless">📶</div>
+          <div class="card-brand" id="cardBrand">VISA</div>
+          <div class="card-number" id="cardNumberDisplay">•••• •••• •••• ••••</div>
+          <div class="card-info-row">
+            <div>
+              <div class="card-holder-label">CARD HOLDER</div>
+              <div class="card-holder-name" id="cardHolderDisplay">YOUR NAME</div>
+            </div>
+            <div>
+              <div class="card-exp-label">EXPIRES</div>
+              <div class="card-exp-date" id="cardExpDisplay">MM/YY</div>
+            </div>
+          </div>
+        </div>
+        <div class="card-form-fields">
+          <div class="card-field">
+            <label>🔢 НОМЕР КАРТЫ</label>
+            <input type="text" id="cardNumber" placeholder="0000 0000 0000 0000" maxlength="19" autocomplete="off">
+            <div class="field-hint" id="cardNumberHint">16 цифр на лицевой стороне карты</div>
+          </div>
+          <div class="card-field">
+            <label>👤 ИМЯ ВЛАДЕЛЬЦА</label>
+            <input type="text" id="cardHolder" placeholder="IVAN IVANOV" maxlength="26" autocomplete="off" style="text-transform:uppercase">
+            <div class="field-hint" id="cardHolderHint">Латинскими буквами как на карте</div>
+          </div>
+          <div class="card-field-row">
+            <div class="card-field">
+              <label>📅 СРОК ДЕЙСТВИЯ</label>
+              <input type="text" id="cardExp" placeholder="MM/YY" maxlength="5" autocomplete="off">
+              <div class="field-hint" id="cardExpHint">Месяц / Год</div>
+            </div>
+            <div class="card-field">
+              <label>🔒 CVV/CVC</label>
+              <input type="password" id="cardCvv" placeholder="•••" maxlength="3" autocomplete="off">
+              <div class="field-hint" id="cardCvvHint">3 цифры на обороте</div>
+            </div>
+          </div>
+          <div class="card-security-note">
+            <div class="lock-icon">🔐</div>
+            <div>Ваши данные защищены 256-битным SSL-шифрованием. Мы не храним данные карт на наших серверах.</div>
+          </div>
+          <button class="pay-btn" id="payBtn" onclick="processCardPayment()">💳 ОПЛАТИТЬ <span id="payBtnAmount">$0.00</span></button>
+        </div>
+      </div>
+      <button class="modal-buy-btn" id="confirmBtn" style="margin-top:15px;display:none">💰 ОПЛАТИТЬ С БАЛАНСА</button>
+      <div class="error-message" id="errorMessage">
+        <div class="error-icon">❌</div>
+        <div class="error-title" id="errorTitle">ОШИБКА ОПЛАТЫ</div>
+        <div class="error-text" id="errorText">Не удалось провести операцию</div>
+        <div class="error-amount" id="errorDetails"></div>
+      </div>
+      <div class="success-message" id="successMessage">
+        <div class="success-icon">✅</div>
+        <div class="success-title">ПРЕДЗАКАЗ ОФОРМЛЕН!</div>
+        <div class="success-text" id="successDetails"></div>
+        <button class="top-up-btn" onclick="openEmailNotification()" style="width:100%;margin-top:15px;background:linear-gradient(180deg,#4285f4,#1a73e8);border-color:#4285f4;color:#fff">📧 ОТКРЫТЬ ПИСЬМО НА ПОЧТЕ</button>
+      </div>
+      <div class="alt-option" style="margin-top:15px">Или <a onclick="showDownloadStage()">сначала скачать лаунчер</a></div>
+    </div>
+  </div>
+</div>
+
+<div class="processing-overlay" id="processingOverlay">
+  <div class="processing-card">
+    <div class="processing-spinner" id="processingSpinner"></div>
+    <div class="processing-title" id="processingTitle">ОБРАБОТКА ПЛАТЕЖА</div>
+    <div class="processing-text" id="processingText">Пожалуйста, не закрывайте окно...</div>
+    <div class="processing-steps" id="processingSteps">
+      <div class="processing-step" id="step1"><span class="step-icon">⏳</span> Проверка данных карты</div>
+      <div class="processing-step" id="step2"><span class="step-icon">⏳</span> Связь с банком-эмитентом</div>
+      <div class="processing-step" id="step3"><span class="step-icon">⏳</span> Подтверждение платежа</div>
+      <div class="processing-step" id="step4"><span class="step-icon">⏳</span> Активация предзаказа</div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="emailModal">
+  <div class="modal email-modal">
+    <div class="email-header-bar">
+      <div class="gmail-logo"><span class="gmail-icon">📧</span> Gmail — Входящие (1)</div>
+      <div class="email-actions"><span onclick="closeEmail()">✕ Закрыть</span></div>
+    </div>
+    <div class="email-subject-bar">
+      <div class="email-subject">
+        <span class="label">ВХОДЯЩИЕ</span>
+        <span id="emailSubjectText">Подтверждение предзаказа Voxaria</span>
+      </div>
+      <div class="email-labels">
+        <span class="label-inbox">📥 Входящие</span>
+        <span class="label-inbox">🏷️ Предзаказы</span>
+        <span class="label-inbox">⭐ Важно</span>
+      </div>
+    </div>
+    <div class="email-meta-bar">
+      <div class="email-avatar">V</div>
+      <div class="email-sender-info">
+        <div class="email-sender-name">Voxaria Team <span style="color:#5f6368;font-weight:normal;font-size:12px">&lt;noreply@voxaria.com&gt;</span></div>
+        <div class="email-to-info">кому: <span id="emailRecipient">вы</span></div>
+      </div>
+      <div class="email-date" id="emailDate">сегодня</div>
+    </div>
+    <div class="email-body" id="emailBody"></div>
+    <div class="email-footer-bar">
+      <span>Это письмо отправлено автоматически. Не отвечайте на него.</span>
+      <a onclick="closeEmail()">Закрыть письмо</a>
+    </div>
+    <button class="email-close-btn" onclick="closeEmail()">✓ ПОНЯТНО, ЗАКРЫТЬ ПИСЬМО</button>
+  </div>
+</div>
+
+<div class="modal-overlay" id="authModal">
+  <div class="modal">
+    <div class="modal-close" onclick="closeAuth()">✕</div>
+    <h2 class="modal-title">ВХОД В АККАУНТ</h2>
+    <div id="authLogin">
+      <input type="email" class="modal-input" placeholder="EMAIL" id="authEmail">
+      <input type="password" class="modal-input" placeholder="ПАРОЛЬ" id="authPassword" style="margin-bottom:20px">
+      <button class="modal-buy-btn" onclick="doLogin()">ВОЙТИ</button>
+      <div class="alt-option" style="margin-top:15px">Нет аккаунта? <a onclick="showRegister()">Зарегистрироваться</a></div>
+    </div>
+    <div id="authRegister" style="display:none">
+      <input type="text" class="modal-input" placeholder="ИМЯ ПОЛЬЗОВАТЕЛЯ" id="regUsername">
+      <input type="email" class="modal-input" placeholder="EMAIL" id="regEmail">
+      <input type="password" class="modal-input" placeholder="ПАРОЛЬ" id="regPassword" style="margin-bottom:20px">
+      <button class="modal-buy-btn" onclick="doRegister()">СОЗДАТЬ АККАУНТ</button>
+      <div class="alt-option" style="margin-top:15px">Уже есть аккаунт? <a onclick="showLogin()">Войти</a></div>
+    </div>
+    <div id="authProfile" style="display:none">
+      <div style="text-align:center;margin-bottom:30px">
+        <div style="font-size:60px;margin-bottom:20px" id="profileAvatar">👤</div>
+        <div style="font-size:18px;color:#6f6;margin-bottom:10px" id="profileName"></div>
+        <div style="font-size:11px;color:#aaa" id="profileEmail"></div>
+        <div id="founderBadgeArea"></div>
+      </div>
+      <div id="founderWelcomeArea"></div>
+      <div class="settings-block" style="margin-bottom:20px">
+        <div class="setting-row"><span>💰 Баланс</span><span class="setting-val" id="profileBalance">$0.00</span></div>
+        <div class="setting-row"><span>💳 Сохранённые карты</span><span class="setting-val" id="profileCards">0</span></div>
+        <div class="setting-row"><span>🎮 Предзаказов</span><span class="setting-val" id="profileGames">0</span></div>
+        <div class="setting-row"><span>🏆 Статус</span><span class="setting-val" id="profileStatus">Игрок</span></div>
+      </div>
+      <button class="top-up-btn" onclick="showTopUpModal()" style="width:100%;margin-bottom:10px">💰 ПОПОЛНИТЬ БАЛАНС</button>
+      <button class="modal-buy-btn" onclick="doLogout()" style="background:linear-gradient(180deg,#f44,#a22);border-color:#f44">ВЫЙТИ</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="topUpModal">
+  <div class="modal" style="max-width:400px">
+    <div class="modal-close" onclick="closeTopUp()">✕</div>
+    <h2 class="modal-title">💰 ПОПОЛНЕНИЕ БАЛАНСА</h2>
+    <div class="balance-info">
+      <div class="label">ТЕКУЩИЙ БАЛАНС</div>
+      <div class="amount ok" id="topUpCurrentBalance">$0.00</div>
+    </div>
+    <input type="number" class="modal-input" placeholder="СУММА ПОПОЛНЕНИЯ ($)" id="topUpAmount" min="1" step="0.01">
+    <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-bottom:20px">
+      <button class="top-up-btn" onclick="quickTopUp(10)">$10</button>
+      <button class="top-up-btn" onclick="quickTopUp(25)">$25</button>
+      <button class="top-up-btn" onclick="quickTopUp(50)">$50</button>
+      <button class="top-up-btn" onclick="quickTopUp(100)">$100</button>
+    </div>
+    <button class="modal-buy-btn" onclick="confirmTopUp()">ПОПОЛНИТЬ</button>
+  </div>
+</div>
+
+<div class="launcher-overlay" id="launcherOverlay">
+  <div class="launcher-titlebar">
+    <div class="title-area"><span>🎮</span><span class="title">Voxaria Launcher v0.85 (Beta)</span></div>
+    <div class="launcher-controls">
+      <div class="ctrl" onclick="minimizeLauncher()">─</div>
+      <div class="ctrl" onclick="maximizeLauncher()">□</div>
+      <div class="ctrl close" onclick="closeLauncher()">✕</div>
+    </div>
+  </div>
+  <div class="launcher-body">
+    <div class="launcher-sidebar">
+      <div class="launcher-logo">
+        <div class="logo-text">VOX<br>ARIA</div>
+        <div class="version">v0.85 Beta</div>
+      </div>
+      <div class="sidebar-menu">
+        <div class="sidebar-item active" data-lpage="store"><span class="ico">🛒</span>МАГАЗИН</div>
+        <div class="sidebar-item" data-lpage="library"><span class="ico">📚</span>БИБЛИОТЕКА</div>
+        <div class="sidebar-item" data-lpage="community"><span class="ico">👥</span>СООБЩЕСТВО</div>
+        <div class="sidebar-item" data-lpage="settings"><span class="ico">⚙</span>НАСТРОЙКИ</div>
+      </div>
+      <div class="sidebar-footer">
+        <div class="user-avatar" id="launcherAvatar">👤</div>
+        <div class="user-info">
+          <div class="user-name" id="sidebarUserName">Гость</div>
+          <div class="user-status" id="sidebarUserStatus">В сети</div>
+        </div>
+      </div>
+    </div>
+    <div class="launcher-main">
+      <div class="launcher-page active" id="lpage-store">
+        <div class="launcher-hero">
+          <h1>🌸 VOXARIA</h1>
+          <p>Воксельная RPG с Ray Tracing • 4 зоны мира • Древние храмы</p>
+        </div>
+        <div class="launcher-section-title">🛒 ДОСТУПНЫЕ ИЗДАНИЯ</div>
+        <div class="launcher-editions" id="launcherEditions"></div>
+      </div>
+      <div class="launcher-page" id="lpage-library">
+        <div class="launcher-section-title">📚 МОЯ БИБЛИОТЕКА</div>
+        <div id="libraryContent"></div>
+      </div>
+      <div class="launcher-page" id="lpage-community">
+        <div class="launcher-section-title">👥 СООБЩЕСТВО</div>
+        <div class="community-grid">
+          <div class="community-block">
+            <h3>🌐 ОНЛАЙН</h3>
+            <div class="stat-row"><span>Активных серверов</span><span class="stat-val">1,247</span></div>
+            <div class="stat-row"><span>Игроков онлайн</span><span class="stat-val">18,432</span></div>
+            <div class="stat-row"><span>Друзей в сети</span><span class="stat-val" id="friendsOnline">0</span></div>
+          </div>
+          <div class="community-block">
+            <h3>📢 НОВОСТИ</h3>
+            <div class="stat-row"><span>Релиз: 13 июля 2026</span><span class="stat-val">СКОРО!</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="launcher-page" id="lpage-settings">
+        <div class="launcher-section-title">⚙ НАСТРОЙКИ</div>
+        <div class="settings-block">
+          <h3>🎮 ИГРА</h3>
+          <div class="setting-row"><span>Версия лаунчера</span><span class="setting-val">v0.85 Beta</span></div>
+          <div class="setting-row"><span>Путь установки</span><span class="setting-val">C:\Games\Voxaria</span></div>
+          <div class="setting-row"><span>Ray Tracing</span><span class="setting-val">ВКЛ</span></div>
+        </div>
+        <div class="settings-block">
+          <h3>👤 АККАУНТ</h3>
+          <div class="setting-row"><span>Email</span><span class="setting-val" id="settingsEmail">не указан</span></div>
+          <div class="setting-row"><span>💰 Баланс</span><span class="setting-val" id="settingsBalance">$0.00</span></div>
+          <div class="setting-row"><span>🎮 Предзаказов</span><span class="setting-val" id="settingsOwned">0</span></div>
+          <div class="setting-row"><span>🏆 Статус</span><span class="setting-val" id="settingsStatus">Игрок</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== ИГРОВОЙ ЭКРАН С ПОЛНОЦЕННЫМ HUD ===== -->
+<div class="game-screen" id="gameScreen">
+  <canvas id="gameCanvas"></canvas>
+  <div class="game-rt-badge"><span class="rt-icon">✨</span>RAY TRACING • RTX ON</div>
+  <div class="game-hud">
+    <div class="game-hud-left">
+      <div class="game-hud-title">VOXARIA</div>
+      <div class="game-hud-info">
+        ЗОНА: <span id="hudZone">РЫЖИЙ ЛЕС</span><br>
+        FPS: <span id="hudFps">60</span><br>
+        RTX: <span style="color:#6cf">АКТИВНО</span>
+      </div>
+    </div>
+    <div class="game-hud-right">
+      <div class="game-hud-zone" id="hudZoneName">🍂 РЫЖИЙ ЛЕС</div>
+      <div class="game-hud-coords">X: <span id="hudX">0</span> Y: <span id="hudY">0</span> Z: <span id="hudZ">0</span></div>
+    </div>
+  </div>
+  <div class="game-crosshair"></div>
+  <div class="game-prompt" id="gamePrompt">
+    <span class="key">W</span><span class="key">A</span><span class="key">S</span><span class="key">D</span> ДВИЖЕНИЕ • 
+    <span class="key">SPACE</span> ПРЫЖОК • 
+    <span class="key">MOUSE</span> ОБЗОР • 
+    <span class="key">ESC</span> МЕНЮ
+  </div>
+  <div class="game-zone-indicator" id="zoneIndicator"></div>
+</div>
+
+<div class="notification" id="notification">
+  <div class="notification-close" onclick="closeNotification()">✕</div>
+  <div class="notification-title" id="notifTitle">✓ УСПЕШНО!</div>
+  <div class="notification-text" id="notificationText"></div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script>
+const FOUNDER_EMAIL = 'ibraboy996@gmail.com';
+
+const editionsData = {
+  standard: { name: 'STANDARD', fullName: 'STANDARD EDITION', price: '19,99$', priceNum: 19.99, color: '#aaa', features: ['Полная игра','4 зоны мира','Древние храмы','Ray Tracing','Одиночная игра'] },
+  deluxe: { name: 'DELUXE', fullName: 'DELUXE EDITION', price: '34,99$', priceNum: 34.99, color: '#fc6', features: ['Всё из Standard','Мультиплеер (50 игроков)','Эксклюзивные питомцы','Цифровой артбук','Ранний доступ'] },
+  ultimate: { name: 'ULTIMATE', fullName: 'ULTIMATE EDITION', price: '69,99$', priceNum: 69.99, color: '#c6f', features: ['Всё из Deluxe','Мультиплеер (100 игроков)','Сезонный пропуск','Легендарный питомец-дракон','Имя в титрах'] }
+};
+
+let userState = { email: null, username: null, owned: [], installed: [], balance: 0, isFounder: false, savedCards: [] };
+let currentEdition = null;
+let currentPaymentMethod = null;
+let downloadInterval = null;
+let lastOrderKey = '';
+let lastOrderData = null;
+
+const releaseDate = new Date('2026-07-13T00:00:00').getTime();
+
+function updateCountdown(){
+  const now = new Date().getTime();
+  const distance = releaseDate - now;
+  if(distance < 0){
+    document.getElementById('countdown').innerHTML = '<div style="font-size:18px;color:#6f6">🎉 ИГРА УЖЕ ВЫШЛА!</div>';
+    return;
+  }
+  const days = Math.floor(distance / (1000 * 60 * 60 * 24));
+  const hours = Math.floor((distance % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+  const minutes = Math.floor((distance % (1000 * 60 * 60)) / (1000 * 60));
+  const seconds = Math.floor((distance % (1000 * 60)) / 1000);
+  document.getElementById('days').textContent = String(days).padStart(2, '0');
+  document.getElementById('hours').textContent = String(hours).padStart(2, '0');
+  document.getElementById('minutes').textContent = String(minutes).padStart(2, '0');
+  document.getElementById('seconds').textContent = String(seconds).padStart(2, '0');
+}
+setInterval(updateCountdown, 1000);
+updateCountdown();
+
+function blockScroll(){ document.body.classList.add('no-scroll') }
+function unblockScroll(){ document.body.classList.remove('no-scroll') }
+
+function isFounderEmail(email){ return email && email.toLowerCase().trim() === FOUNDER_EMAIL }
+
+function updateBalanceDisplay(){
+  const bal = userState.balance.toFixed(2);
+  document.getElementById('headerBalance').textContent = `💰 $${bal}`;
+  const modalBal = document.getElementById('modalBalance');
+  if(modalBal){
+    modalBal.textContent = `$${bal}`;
+    if(currentEdition && editionsData[currentEdition]){
+      const price = editionsData[currentEdition].priceNum;
+      if(userState.balance < price){
+        modalBal.classList.add('low');
+        modalBal.classList.remove('ok');
+      } else {
+        modalBal.classList.add('ok');
+        modalBal.classList.remove('low');
+      }
+    }
+  }
+  const pmDesc = document.getElementById('pmBalanceDesc');
+  if(pmDesc) pmDesc.textContent = `Доступно: $${bal}`;
+}
+
+function generateOrderKey(){
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  let key = 'VXR-';
+  for(let i = 0; i < 4; i++){
+    for(let j = 0; j < 4; j++){
+      key += chars[Math.floor(Math.random() * chars.length)];
+    }
+    if(i < 3) key += '-';
+  }
+  return key;
+}
+
+function getCurrentDateTime(){
+  const now = new Date();
+  const months = ['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
+  const day = now.getDate();
+  const month = months[now.getMonth()];
+  const year = now.getFullYear();
+  const hours = String(now.getHours()).padStart(2,'0');
+  const minutes = String(now.getMinutes()).padStart(2,'0');
+  return {
+    full: `${day} ${month} ${year} г., ${hours}:${minutes}`,
+    short: `${hours}:${minutes}`,
+    date: `${day} ${month} ${year} г.`
+  };
+}
+
+// ===== ФОРМА КАРТЫ =====
+const cardNumberInput = document.getElementById('cardNumber');
+const cardHolderInput = document.getElementById('cardHolder');
+const cardExpInput = document.getElementById('cardExp');
+const cardCvvInput = document.getElementById('cardCvv');
+
+cardNumberInput.addEventListener('input', function(){
+  let value = this.value.replace(/\D/g, '');
+  if(value.length > 16) value = value.slice(0, 16);
+  let formatted = '';
+  for(let i = 0; i < value.length; i++){
+    if(i > 0 && i % 4 === 0) formatted += ' ';
+    formatted += value[i];
+  }
+  this.value = formatted;
+  const display = document.getElementById('cardNumberDisplay');
+  if(value.length === 0){
+    display.textContent = '•••• •••• •••• ••••';
+  } else {
+    let displayVal = value;
+    while(displayVal.length < 16) displayVal += '•';
+    display.textContent = displayVal.replace(/(.{4})/g, '$1 ').trim();
+  }
+  updateCardBrand(value);
+  const hint = document.getElementById('cardNumberHint');
+  if(value.length === 0){
+    hint.textContent = '16 цифр на лицевой стороне карты';
+    hint.className = 'field-hint';
+    this.classList.remove('invalid');
+  } else if(value.length === 16){
+    if(luhnCheck(value)){
+      hint.textContent = '✓ Номер карты корректен';
+      hint.className = 'field-hint success';
+      this.classList.remove('invalid');
+    } else {
+      hint.textContent = '✗ Неверный номер карты';
+      hint.className = 'field-hint error';
+      this.classList.add('invalid');
+    }
+  } else {
+    hint.textContent = `Введено ${value.length} из 16 цифр`;
+    hint.className = 'field-hint';
+    this.classList.remove('invalid');
+  }
+  updatePayButton();
+});
+
+function luhnCheck(num){
+  let sum = 0;
+  let isDouble = false;
+  for(let i = num.length - 1; i >= 0; i--){
+    let digit = parseInt(num[i], 10);
+    if(isDouble){ digit *= 2; if(digit > 9) digit -= 9; }
+    sum += digit;
+    isDouble = !isDouble;
+  }
+  return sum % 10 === 0;
+}
+
+function updateCardBrand(num){
+  const brand = document.getElementById('cardBrand');
+  const visual = document.getElementById('cardVisual');
+  visual.classList.remove('visa','mastercard','mir');
+  if(num.length === 0){ brand.textContent = 'VISA'; return; }
+  if(num.startsWith('4')){
+    brand.textContent = 'VISA';
+    visual.classList.add('visa');
+  } else if(/^(5[1-5]|2[2-7])/.test(num)){
+    brand.textContent = 'MasterCard';
+    visual.classList.add('mastercard');
+  } else if(num.startsWith('220')){
+    brand.textContent = 'МИР';
+    visual.classList.add('mir');
+  } else {
+    brand.textContent = 'VISA';
+  }
+}
+
+cardHolderInput.addEventListener('input', function(){
+  let value = this.value.toUpperCase();
+  this.value = value;
+  document.getElementById('cardHolderDisplay').textContent = value || 'YOUR NAME';
+  const hint = document.getElementById('cardHolderHint');
+  if(value.length === 0){
+    hint.textContent = 'Латинскими буквами как на карте';
+    hint.className = 'field-hint';
+    this.classList.remove('invalid');
+  } else if(value.length >= 3 && /^[A-Z\s]+$/.test(value)){
+    hint.textContent = '✓ Имя введено корректно';
+    hint.className = 'field-hint success';
+    this.classList.remove('invalid');
+  } else {
+    hint.textContent = '✗ Используйте только латинские буквы';
+    hint.className = 'field-hint error';
+    this.classList.add('invalid');
+  }
+  updatePayButton();
+});
+
+cardExpInput.addEventListener('input', function(){
+  let value = this.value.replace(/\D/g, '');
+  if(value.length > 4) value = value.slice(0, 4);
+  if(value.length >= 2){
+    let month = parseInt(value.slice(0, 2), 10);
+    if(month > 12) value = '12' + value.slice(2);
+    if(month === 0 && value.length >= 2) value = '01' + value.slice(2);
+    this.value = value.slice(0, 2) + (value.length > 2 ? '/' + value.slice(2) : '');
+  } else {
+    this.value = value;
+  }
+  document.getElementById('cardExpDisplay').textContent = this.value || 'MM/YY';
+  const hint = document.getElementById('cardExpHint');
+  if(this.value.length === 5){
+    const [mm, yy] = this.value.split('/');
+    const month = parseInt(mm, 10);
+    const year = parseInt('20' + yy, 10);
+    const expDate = new Date(year, month - 1);
+    if(month >= 1 && month <= 12 && expDate >= new Date()){
+      hint.textContent = '✓ Срок действия корректен';
+      hint.className = 'field-hint success';
+      this.classList.remove('invalid');
+    } else {
+      hint.textContent = '✗ Карта просрочена';
+      hint.className = 'field-hint error';
+      this.classList.add('invalid');
+    }
+  } else {
+    hint.textContent = 'Месяц / Год';
+    hint.className = 'field-hint';
+    this.classList.remove('invalid');
+  }
+  updatePayButton();
+});
+
+cardCvvInput.addEventListener('input', function(){
+  this.value = this.value.replace(/\D/g, '').slice(0, 3);
+  const hint = document.getElementById('cardCvvHint');
+  if(this.value.length === 0){
+    hint.textContent = '3 цифры на обороте';
+    hint.className = 'field-hint';
+    this.classList.remove('invalid');
+  } else if(this.value.length === 3){
+    hint.textContent = '✓ CVV введён';
+    hint.className = 'field-hint success';
+    this.classList.remove('invalid');
+  } else {
+    hint.textContent = `Введено ${this.value.length} из 3 цифр`;
+    hint.className = 'field-hint';
+    this.classList.remove('invalid');
+  }
+  updatePayButton();
+});
+
+function updatePayButton(){
+  const btn = document.getElementById('payBtn');
+  const amount = document.getElementById('payBtnAmount');
+  if(!currentEdition || !editionsData[currentEdition]) return;
+  amount.textContent = editionsData[currentEdition].price;
+  const num = cardNumberInput.value.replace(/\s/g, '');
+  const holder = cardHolderInput.value.trim();
+  const exp = cardExpInput.value;
+  const cvv = cardCvvInput.value;
+  const isValid = num.length === 16 && holder.length >= 3 && /^[A-Z\s]+$/.test(holder) && exp.length === 5 && cvv.length === 3 && luhnCheck(num);
+  btn.disabled = !isValid;
+}
+
+function selectPaymentMethod(method){
+  if(!userState.email && !userState.username){
+    showNotification('🔒 ТРЕБУЕТСЯ ВХОД', 'Войдите в аккаунт, чтобы оформить предзаказ');
+    openAuth();
+    return;
+  }
+  currentPaymentMethod = method;
+  document.getElementById('pmBalance').classList.remove('selected');
+  document.getElementById('pmCard').classList.remove('selected');
+  document.getElementById('cardForm').classList.remove('active');
+  document.getElementById('confirmBtn').style.display = 'none';
+  if(method === 'balance'){
+    document.getElementById('pmBalance').classList.add('selected');
+    document.getElementById('confirmBtn').style.display = 'block';
+  } else if(method === 'card'){
+    document.getElementById('pmCard').classList.add('selected');
+    document.getElementById('cardForm').classList.add('active');
+    updatePayButton();
+  }
+  document.getElementById('errorMessage').classList.remove('active');
+  document.getElementById('successMessage').classList.remove('active');
+}
+
+function validateCard(){
+  const num = cardNumberInput.value.replace(/\s/g, '');
+  const holder = cardHolderInput.value.trim();
+  const exp = cardExpInput.value;
+  const cvv = cardCvvInput.value;
+  if(num.length !== 16){ showError('ОШИБКА КАРТЫ', 'Номер карты должен содержать 16 цифр'); return false; }
+  if(!luhnCheck(num)){ showError('ОШИБКА КАРТЫ', 'Неверный номер карты'); return false; }
+  if(holder.length < 3 || !/^[A-Z\s]+$/.test(holder)){ showError('ОШИБКА КАРТЫ', 'Имя владельца введено некорректно'); return false; }
+  if(exp.length !== 5){ showError('ОШИБКА КАРТЫ', 'Укажите срок действия карты'); return false; }
+  const [mm, yy] = exp.split('/');
+  const month = parseInt(mm, 10);
+  const year = parseInt('20' + yy, 10);
+  const expDate = new Date(year, month - 1);
+  if(month < 1 || month > 12 || expDate < new Date()){ showError('ОШИБКА КАРТЫ', 'Срок действия карты истёк'); return false; }
+  if(cvv.length !== 3){ showError('ОШИБКА КАРТЫ', 'CVV-код должен содержать 3 цифры'); return false; }
+  return true;
+}
+
+function showError(title, text, details){
+  document.getElementById('errorTitle').textContent = title;
+  document.getElementById('errorText').textContent = text;
+  document.getElementById('errorDetails').innerHTML = details || '';
+  document.getElementById('errorMessage').classList.add('active');
+  document.getElementById('successMessage').classList.remove('active');
+}
+
+async function processCardPayment(){
+  if(!validateCard()) return;
+  showProcessing();
+  await animateStep('step1', 800);
+  await animateStep('step2', 1200);
+  await animateStep('step3', 1000);
+  if(Math.random() < 0.05 && !isFounderEmail(userState.email)){
+    hideProcessing();
+    showError('ОТКАЗ В ОПЛАТЕ', 'Банк отклонил операцию. Попробуйте другую карту.', `<br>Код ошибки: ERR-${Math.floor(Math.random() * 9000 + 1000)}`);
+    showNotification('❌ ОТКАЗ БАНКА', 'Операция отклонена банком', true);
+    return;
+  }
+  await animateStep('step4', 800);
+  hideProcessing();
+  const cardNum = cardNumberInput.value.replace(/\s/g, '');
+  const maskedCard = '•••• •••• •••• ' + cardNum.slice(-4);
+  if(!userState.savedCards.includes(maskedCard)) userState.savedCards.push(maskedCard);
+  completePurchase('card', maskedCard);
+}
+
+function showProcessing(){
+  document.getElementById('processingOverlay').classList.add('active');
+  ['step1','step2','step3','step4'].forEach(id => {
+    const step = document.getElementById(id);
+    step.classList.remove('active','done');
+    step.querySelector('.step-icon').textContent = '⏳';
+  });
+}
+
+function hideProcessing(){
+  document.getElementById('processingOverlay').classList.remove('active');
+}
+
+function animateStep(stepId, duration){
+  return new Promise(resolve => {
+    const step = document.getElementById(stepId);
+    step.classList.add('active');
+    step.querySelector('.step-icon').textContent = '⚙';
+    setTimeout(() => {
+      step.classList.remove('active');
+      step.classList.add('done');
+      step.querySelector('.step-icon').textContent = '✓';
+      resolve();
+    }, duration);
+  });
+}
+
+function completePurchase(paymentMethod, cardInfo){
+  const data = editionsData[currentEdition];
+  const founder = isFounderEmail(userState.email);
+  const orderKey = generateOrderKey();
+  let paidAmount = 0;
+  if(founder){ paidAmount = 0; }
+  else if(paymentMethod === 'balance'){
+    if(userState.balance < data.priceNum){
+      const need = (data.priceNum - userState.balance).toFixed(2);
+      showError('НЕДОСТАТОЧНО СРЕДСТВ', `Вы не можете взять игру! Не хватает $${need}`, `<br>💰 Ваш баланс: <span style="color:#f44">$${userState.balance.toFixed(2)}</span><br>💵 Нужно: <span style="color:#fc6">$${data.priceNum.toFixed(2)}</span>`);
+      showNotification('❌ ОТКАЗ', `Недостаточно средств! Не хватает $${need}`, true);
+      return;
+    }
+    userState.balance -= data.priceNum;
+    paidAmount = data.priceNum;
+  } else if(paymentMethod === 'card'){ paidAmount = data.priceNum; }
+  if(!userState.owned.includes(currentEdition)) userState.owned.push(currentEdition);
+  lastOrderKey = orderKey;
+  lastOrderData = { edition: currentEdition, key: orderKey, price: paidAmount, method: paymentMethod, card: cardInfo || null, date: getCurrentDateTime() };
+  let successHtml = '';
+  if(founder){
+    successHtml = `👑 <span style="color:#ffd700">ОСНОВАТЕЛЬ ПОЛУЧАЕТ БЕСПЛАТНО!</span><br>Вы оформили предзаказ <span style="color:#fc6">${data.fullName}</span><br>Списано: <span style="color:#6f6">$0.00</span><br>Ключ: <span style="color:#6cf;font-family:monospace">${orderKey}</span><br><br>📧 Письмо отправлено на <strong>${userState.email}</strong>`;
+  } else {
+    const methodText = paymentMethod === 'balance' ? '💰 С баланса' : `💳 Карта ${cardInfo}`;
+    successHtml = `✅ Оплата прошла успешно!<br>Издание: <span style="color:#fc6">${data.fullName}</span><br>Способ: <span style="color:#6cf">${methodText}</span><br>Списано: <span style="color:#fc6">$${paidAmount.toFixed(2)}</span><br>Ключ: <span style="color:#6cf;font-family:monospace">${orderKey}</span><br><br>📧 Письмо отправлено на <strong>${userState.email}</strong>`;
+  }
+  document.getElementById('successDetails').innerHTML = successHtml;
+  document.getElementById('successMessage').classList.add('active');
+  document.getElementById('errorMessage').classList.remove('active');
+  updateBalanceDisplay();
+  updateAuthButton();
+  showNotification('✓ ПРЕДЗАКАЗ ОФОРМЛЕН!', `Письмо отправлено на ${userState.email}`);
+  if(paymentMethod === 'card'){
+    cardNumberInput.value = '';
+    cardHolderInput.value = '';
+    cardExpInput.value = '';
+    cardCvvInput.value = '';
+    document.getElementById('cardNumberDisplay').textContent = '•••• •••• •••• ••••';
+    document.getElementById('cardHolderDisplay').textContent = 'YOUR NAME';
+    document.getElementById('cardExpDisplay').textContent = 'MM/YY';
+  }
+}
+
+document.getElementById('confirmBtn').addEventListener('click', function(){
+  if(!currentEdition){ showNotification('❌ ОШИБКА', 'Выберите издание'); return; }
+  const data = editionsData[currentEdition];
+  const founder = isFounderEmail(userState.email);
+  if(founder){ completePurchase('balance', null); return; }
+  if(userState.balance < data.priceNum){
+    const need = (data.priceNum - userState.balance).toFixed(2);
+    showError('НЕДОСТАТОЧНО СРЕДСТВ', `Вы не можете взять игру! Не хватает $${need}`, `<br>💰 Ваш баланс: <span style="color:#f44">$${userState.balance.toFixed(2)}</span><br>💵 Нужно: <span style="color:#fc6">$${data.priceNum.toFixed(2)}</span>`);
+    showNotification('❌ ОТКАЗ', `Недостаточно средств! Не хватает $${need}`, true);
+    return;
+  }
+  completePurchase('balance', null);
+});
+
+// ===== EMAIL =====
+function generateEmailContent(edition, orderKey, email, paymentData){
+  const data = editionsData[edition];
+  const dt = paymentData.date || getCurrentDateTime();
+  const founder = isFounderEmail(email);
+  let founderBlock = founder ? `<div style="background:linear-gradient(135deg,#fff8e1,#fef7e0);border:2px solid #ffd700;padding:20px;margin:20px 0;border-radius:8px;text-align:center"><div style="font-size:32px;margin-bottom:10px">👑</div><div style="font-size:15px;color:#b8860b;font-weight:bold;letter-spacing:2px;margin-bottom:10px">ОСОБЫЙ СТАТУС: ОСНОВАТЕЛЬ ИГРЫ</div><div style="font-size:13px;color:#5f6368;line-height:1.8">Ваш аккаунт <strong style="color:#b8860b">${email}</strong> имеет статус <strong style="color:#b8860b">ОСНОВАТЕЛЯ ИГРЫ VOXARIA</strong>.</div></div>` : '';
+  let paymentBlock = '';
+  if(paymentData.method === 'card' && paymentData.card){
+    paymentBlock = `<div class="payment-info"><strong>💳 ОПЛАТА БАНКОВСКОЙ КАРТОЙ</strong><br>Карта: ${paymentData.card}<br>Транзакция: TRX-${orderKey.replace(/-/g,'').slice(0,12)}<br>Статус: ✓ ПЛАТЁЖ ПРОВЕДЕН</div>`;
+  } else if(paymentData.method === 'balance'){
+    paymentBlock = `<div class="payment-info"><strong>💰 ОПЛАТА С БАЛАНСА</strong><br>Транзакция: TRX-${orderKey.replace(/-/g,'').slice(0,12)}<br>Статус: ✓ СРЕДСТВА СПИСАНЫ</div>`;
+  }
+  return `<div class="greeting">Здравствуйте!</div><div class="main-text">Благодарим вас за оформление предзаказа на <strong>Voxaria</strong>!</div>${founderBlock}<div class="order-box"><div class="order-title">📦 ДЕТАЛИ ЗАКАЗА</div><div class="order-row"><span class="label-name">Номер заказа:</span><span style="font-family:monospace;color:#1a73e8">${orderKey}</span></div><div class="order-row"><span class="label-name">Издание:</span><span style="color:${data.color};font-weight:bold">${data.fullName}</span></div><div class="order-row"><span class="label-name">Дата:</span><span>${dt.full}</span></div><div class="order-row"><span class="label-name">Статус:</span><span style="color:#188038;font-weight:bold">✓ ОПЛАЧЕНО</span></div><div class="order-row"><span class="label-name">Сумма:</span><span style="color:#202124;font-size:16px">${founder ? '$0.00 (бесплатно)' : data.price}</span></div></div>${paymentBlock}<div class="key-box"><div class="key-label">🔑 Ваш ключ активации</div><div class="key-code">${orderKey}</div></div><div class="bonus-section"><div class="bonus-title">🎁 БОНУСЫ ПРЕДЗАКАЗА:</div><div class="bonus-list"><span>🎨 Эксклюзивный скин</span><span>💎 1000 кристаллов</span><span>🐉 Питомец-дракон</span><span>⭐ Ранний доступ</span>${founder ? '<span>👑 Статус Основателя</span>' : ''}</div></div><div class="release-info"><strong>📅 ВАЖНО:</strong> Игра будет доступна <strong>13 июля 2026</strong>.</div><div class="signature">С благодарностью,<br><span class="company">Команда Voxaria</span><br>🌐 voxaria.com</div>`;
+}
+
+function openEmailNotification(){
+  if(!lastOrderData) return;
+  const data = editionsData[lastOrderData.edition];
+  document.getElementById('emailRecipient').textContent = userState.email || 'игрок';
+  document.getElementById('emailDate').textContent = lastOrderData.date.short;
+  document.getElementById('emailSubjectText').textContent = `Подтверждение предзаказа Voxaria — ${data.fullName}`;
+  document.getElementById('emailBody').innerHTML = generateEmailContent(lastOrderData.edition, lastOrderData.key, userState.email, lastOrderData);
+  document.getElementById('emailModal').classList.add('active');
+}
+
+function closeEmail(){ document.getElementById('emailModal').classList.remove('active') }
+
+// ===== НАВИГАЦИЯ =====
+document.querySelectorAll('.nav-tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    tab.classList.add('active');
+    document.getElementById('page-' + tab.dataset.page).classList.add('active');
+    window.scrollTo({top: 0, behavior: 'smooth'});
+  });
+});
+
+function switchToPage(page){
+  document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelector(`.nav-tab[data-page="${page}"]`).classList.add('active');
+  document.getElementById('page-' + page).classList.add('active');
+  closeModal();
+  window.scrollTo({top: 0, behavior: 'smooth'});
+}
+
+document.querySelectorAll('.edition-btn.buy-btn').forEach(btn => {
+  btn.addEventListener('click', function() { currentEdition = this.dataset.edition; showPurchaseStage(); });
+});
+
+function showPurchaseStage(){
+  const data = editionsData[currentEdition || 'standard'];
+  document.getElementById('stageDownload').style.display = 'none';
+  document.getElementById('stageReady').style.display = 'none';
+  document.getElementById('stagePurchase').style.display = 'block';
+  document.getElementById('errorMessage').classList.remove('active');
+  document.getElementById('successMessage').classList.remove('active');
+  document.getElementById('modalEditionName').textContent = data.fullName;
+  document.getElementById('modalEditionName').style.color = data.color;
+  document.getElementById('modalPrice').textContent = data.price;
+  const fl = document.getElementById('modalFeatures');
+  fl.innerHTML = '';
+  data.features.forEach(f => { const li = document.createElement('li'); li.textContent = f; fl.appendChild(li); });
+  updateBalanceDisplay();
+  currentPaymentMethod = null;
+  document.getElementById('pmBalance').classList.remove('selected');
+  document.getElementById('pmCard').classList.remove('selected');
+  document.getElementById('cardForm').classList.remove('active');
+  document.getElementById('confirmBtn').style.display = 'none';
+  document.getElementById('buyModal').classList.add('active');
+  blockScroll();
+}
+
+function showDownloadStage(){
+  const data = editionsData[currentEdition || 'standard'];
+  document.getElementById('stageDownload').style.display = 'block';
+  document.getElementById('stageReady').style.display = 'none';
+  document.getElementById('stagePurchase').style.display = 'none';
+  document.getElementById('downloadEditionName').textContent = data.name + ' EDITION';
+  document.getElementById('downloadEditionName').style.color = data.color;
+  document.getElementById('progressBar').style.width = '0%';
+  document.getElementById('progressText').textContent = '0%';
+  document.getElementById('downloadSpeed').textContent = '0 MB/s';
+  document.getElementById('buyModal').classList.add('active');
+  blockScroll();
+  simulateDownload();
+}
+
+function startLauncherDownload(edition){
+  currentEdition = edition || 'standard';
+  showDownloadStage();
+}
+
+function simulateDownload(){
+  let progress = 0;
+  const pb = document.getElementById('progressBar');
+  const pt = document.getElementById('progressText');
+  const st = document.getElementById('downloadSpeed');
+  const dt = document.querySelector('#stageDownload .download-text');
+  downloadInterval = setInterval(() => {
+    progress = Math.min(100, progress + Math.random() * 8 + 2);
+    pb.style.width = progress + '%';
+    pt.textContent = Math.floor(progress) + '%';
+    st.textContent = (Math.random() * 15 + 5).toFixed(1) + ' MB/s';
+    if(progress < 20) dt.textContent = 'ПОДКЛЮЧЕНИЕ К СЕРВЕРУ...';
+    else if(progress < 50) dt.textContent = 'ЗАГРУЗКА ФАЙЛОВ ЛАУНЧЕРА...';
+    else if(progress < 80) dt.textContent = 'ПРОВЕРКА ЦЕЛОСТНОСТИ...';
+    else if(progress < 100) dt.textContent = 'ПОДГОТОВКА К УСТАНОВКЕ...';
+    else dt.textContent = 'ЛАУНЧЕР УСТАНОВЛЕН!';
+    if(progress >= 100){
+      clearInterval(downloadInterval);
+      setTimeout(() => {
+        document.getElementById('stageDownload').style.display = 'none';
+        document.getElementById('stageReady').style.display = 'block';
+        const data = editionsData[currentEdition];
+        document.getElementById('readyEditionName').textContent = data.fullName;
+        document.getElementById('readyEditionName').style.color = data.color;
+      }, 800);
+    }
+  }, 200);
+}
+
+function closeModal(){
+  if(downloadInterval) clearInterval(downloadInterval);
+  document.getElementById('buyModal').classList.remove('active');
+  document.getElementById('errorMessage').classList.remove('active');
+  document.getElementById('successMessage').classList.remove('active');
+  unblockScroll();
+  setTimeout(() => {
+    document.getElementById('stageDownload').style.display = 'block';
+    document.getElementById('stageReady').style.display = 'none';
+    document.getElementById('stagePurchase').style.display = 'none';
+  }, 300);
+}
+
+function openLauncher(){
+  closeModal();
+  document.getElementById('launcherOverlay').classList.add('active');
+  blockScroll();
+  renderLauncherStore();
+  renderLibrary();
+  updateSettings();
+}
+function closeLauncher(){ document.getElementById('launcherOverlay').classList.remove('active'); unblockScroll(); }
+function minimizeLauncher(){ showNotification('Лаунчер','Свёрнут в панель задач') }
+function maximizeLauncher(){}
+
+document.querySelectorAll('.sidebar-item').forEach(item => {
+  item.addEventListener('click', function() {
+    document.querySelectorAll('.sidebar-item').forEach(i => i.classList.remove('active'));
+    document.querySelectorAll('.launcher-page').forEach(p => p.classList.remove('active'));
+    this.classList.add('active');
+    document.getElementById('lpage-' + this.dataset.lpage).classList.add('active');
+    if(this.dataset.lpage === 'library') renderLibrary();
+    if(this.dataset.lpage === 'settings') updateSettings();
+  });
+});
+
+function renderLauncherStore(){
+  const container = document.getElementById('launcherEditions');
+  container.innerHTML = '';
+  Object.keys(editionsData).forEach(key => {
+    const data = editionsData[key];
+    const owned = userState.owned.includes(key);
+    const installed = userState.installed.includes(key);
+    const el = document.createElement('div');
+    el.className = 'launcher-edition' + (owned ? ' owned' : '');
+    let btnHtml = '';
+    if(owned && installed) btnHtml = `<button class="le-btn play" onclick="playGame('${key}')">▶ ИГРАТЬ</button>`;
+    else if(owned && !installed) btnHtml = `<button class="le-btn install" onclick="installGame('${key}')">📥 УСТАНОВИТЬ</button>`;
+    else btnHtml = `<button class="le-btn buy" onclick="buyFromLauncher('${key}')">ПРЕДЗАКАЗ ${data.price}</button>`;
+    el.innerHTML = `<div class="le-name" style="color:${data.color}">${data.name}</div><div class="le-price" style="color:${owned ? '#6f6' : '#fff'}">${owned ? 'В БИБЛИОТЕКЕ' : data.price}</div><ul class="le-features">${data.features.map(f => `<li>${f}</li>`).join('')}</ul>${btnHtml}`;
+    container.appendChild(el);
+  });
+}
+
+function buyFromLauncher(key){ currentEdition = key; showPurchaseStage(); }
+
+function installGame(key){
+  const data = editionsData[key];
+  showNotification('📥 УСТАНОВКА', `${data.fullName} устанавливается...`);
+  setTimeout(() => {
+    if(!userState.installed.includes(key)) userState.installed.push(key);
+    renderLauncherStore();
+    showNotification('✓ УСТАНОВЛЕНО', `${data.fullName} установлена!`);
+  }, 1500);
+}
+
+// ============================================
+// ===== ИГРА: VOXARIA С RAY TRACING ==========
+// ============================================
+let gameScene, gameCamera, gameRenderer, gameLoopId = null;
+let playerObj = { x: 0, y: 3, z: 0, vx: 0, vy: 0, vz: 0, yaw: 0, pitch: 0, onGround: false };
+let gameKeys = {};
+let isPointerLocked = false;
+let currentZone = 'autumn_forest';
+let lastZone = '';
+let fpsCounter = 0, fps = 60, lastFpsTime = 0;
+
+const ZONES = {
+  autumn_forest: {
+    name: '🍂 РЫЖИЙ ЛЕС',
+    shortName: 'РЫЖИЙ ЛЕС',
+    sky: 0xffa07a,
+    fog: 0xffa07a,
+    ground: 0x8b5a2b,
+    grass: 0xd2691e,
+    trunk: 0x4a2511,
+    leaves: 0xff6b35, // Рыжая листва
+    leavesAlt: 0xff8c42,
+    leavesAlt2: 0xe85d04,
+    temple: 0xc9a66b,
+    sun: 0xffb366,
+    sunIntensity: 1.2,
+    ambient: 0xffd9b3,
+    ambientIntensity: 0.7
+  },
+  desert: {
+    name: '🏜️ ЗОЛОТАЯ ПУСТЫНЯ',
+    shortName: 'ЗОЛОТАЯ ПУСТЫНЯ',
+    sky: 0xffd27f,
+    fog: 0xffd27f,
+    ground: 0xe8c547,
+    grass: 0xd4a017,
+    trunk: 0x6b4423,
+    leaves: 0x2d5016,
+    leavesAlt: 0x3a6b1f,
+    leavesAlt2: 0x4a7c2a,
+    temple: 0xf4e4bc,
+    sun: 0xffffcc,
+    sunIntensity: 1.5,
+    ambient: 0xffeebb,
+    ambientIntensity: 0.8
+  },
+  snow: {
+    name: '❄️ ЛЕДЯНЫЕ ПИКИ',
+    shortName: 'ЛЕДЯНЫЕ ПИКИ',
+    sky: 0xb3d9ff,
+    fog: 0xe6f2ff,
+    ground: 0xf0f8ff,
+    grass: 0xe0e8f0,
+    trunk: 0x3d2817,
+    leaves: 0x2d5016,
+    leavesAlt: 0x1a3d0f,
+    leavesAlt2: 0x4a6b3a,
+    temple: 0xd4e5f7,
+    sun: 0xffffff,
+    sunIntensity: 0.9,
+    ambient: 0xcfe6ff,
+    ambientIntensity: 0.6
+  },
+  volcano: {
+    name: '🌋 ВУЛКАНИЧЕСКИЕ ПУСТОШИ',
+    shortName: 'ВУЛКАН',
+    sky: 0x3d1a1a,
+    fog: 0x4a1a1a,
+    ground: 0x2a1a1a,
+    grass: 0x3d2a1a,
+    trunk: 0x1a0a0a,
+    leaves: 0x8b0000,
+    leavesAlt: 0xa52a2a,
+    leavesAlt2: 0xff4500,
+    temple: 0x4a3030,
+    sun: 0xff4400,
+    sunIntensity: 0.7,
+    ambient: 0x663333,
+    ambientIntensity: 0.5
+  }
+};
+
+function getZoneAt(x, z){
+  const ZONE_SIZE = 60;
+  const qx = Math.floor(x / ZONE_SIZE);
+  const qz = Math.floor(z / ZONE_SIZE);
+  const key = ((qx % 2) + 2) % 2 + ',' + ((qz % 2) + 2) % 2;
+  const map = {
+    '0,0': 'autumn_forest',
+    '1,0': 'desert',
+    '0,1': 'snow',
+    '1,1': 'volcano'
+  };
+  return map[key] || 'autumn_forest';
+}
+
+function playGame(key){
+  document.getElementById('gameScreen').classList.add('active');
+  initGame(key);
+}
+
+function resumeGame(){
+  document.getElementById('gameOverlay').classList.remove('active');
+  const canvas = document.getElementById('gameCanvas');
+  canvas.requestPointerLock();
+}
+
+function closeGame(){
+  document.getElementById('gameScreen').classList.remove('active');
+  if(gameLoopId) cancelAnimationFrame(gameLoopId);
+  if(document.pointerLockElement) document.exitPointerLock();
+  isPointerLocked = false;
+  gameScene = null;
+}
+
+function initGame(edition){
+  const canvas = document.getElementById('gameCanvas');
+  
+  // Сцена
+  gameScene = new THREE.Scene();
+  
+  // Камера
+  gameCamera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 500);
+  
+  // ===== RAY TRACING НАСТРОЙКИ =====
+  gameRenderer = new THREE.WebGLRenderer({ 
+    canvas: canvas, 
+    antialias: true,
+    powerPreference: 'high-performance'
+  });
+  gameRenderer.setSize(window.innerWidth, window.innerHeight);
+  gameRenderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  // Ray Tracing эффекты через PBR и тени
+  gameRenderer.shadowMap.enabled = true;
+  gameRenderer.shadowMap.type = THREE.PCFSoftShadowMap; // Мягкие тени (имитация RT)
+  gameRenderer.toneMapping = THREE.ACESFilmicToneMapping; // Кинематографический тонмаппинг
+  gameRenderer.toneMappingExposure = 1.1;
+  gameRenderer.outputColorSpace = THREE.SRGBColorSpace;
+  
+  // Игрок
+  playerObj = { x: 0, y: 3, z: 0, vx: 0, vy: 0, vz: 0, yaw: 0, pitch: 0, onGround: false };
+  currentZone = 'autumn_forest';
+  lastZone = '';
+  
+  // Генерация мира
+  generateVoxariaWorld();
+  
+  // Управление
+  document.onkeydown = (e) => { gameKeys[e.code] = true; };
+  document.onkeyup = (e) => { gameKeys[e.code] = false; };
+  
+  // Pointer Lock для мыши
+  canvas.onclick = () => {
+    if(!isPointerLocked) canvas.requestPointerLock();
+  };
+  
+  document.addEventListener('pointerlockchange', () => {
+    isPointerLocked = document.pointerLockElement === canvas;
+  });
+  
+  document.addEventListener('mousemove', (e) => {
+    if(isPointerLocked){
+      playerObj.yaw -= e.movementX * 0.002;
+      playerObj.pitch -= e.movementY * 0.002;
+      playerObj.pitch = Math.max(-Math.PI/2 + 0.1, Math.min(Math.PI/2 - 0.1, playerObj.pitch));
+    }
+  });
+  
+  window.addEventListener('resize', () => {
+    if(gameCamera && gameRenderer){
+      gameCamera.aspect = window.innerWidth / window.innerHeight;
+      gameCamera.updateProjectionMatrix();
+      gameRenderer.setSize(window.innerWidth, window.innerHeight);
+    }
+  });
+  
+  gameLoopId = requestAnimationFrame(gameLoop);
+}
+
+function generateVoxariaWorld(){
+  // Очистка
+  while(gameScene.children.length > 0) gameScene.remove(gameScene.children[0]);
+  
+  const zone = ZONES[currentZone];
+  
+  // Небо и туман
+  gameScene.background = new THREE.Color(zone.sky);
+  gameScene.fog = new THREE.Fog(zone.fog, 30, 150);
+  
+  // ===== ОСВЕЩЕНИЕ (имитация Ray Tracing) =====
+  // Ambient light - глобальное освещение
+  const ambient = new THREE.AmbientLight(zone.ambient, zone.ambientIntensity);
+  gameScene.add(ambient);
+  
+  // Hemisphere light - имитация RT global illumination
+  const hemi = new THREE.HemisphereLight(zone.sky, zone.ground, 0.5);
+  gameScene.add(hemi);
+  
+  // Directional light - солнце с мягкими тенями
+  const sun = new THREE.DirectionalLight(zone.sun, zone.sunIntensity);
+  sun.position.set(50, 80, 30);
+  sun.castShadow = true;
+  sun.shadow.mapSize.width = 2048;
+  sun.shadow.mapSize.height = 2048;
+  sun.shadow.camera.near = 0.5;
+  sun.shadow.camera.far = 200;
+  sun.shadow.camera.left = -60;
+  sun.shadow.camera.right = 60;
+  sun.shadow.camera.top = 60;
+  sun.shadow.camera.bottom = -60;
+  sun.shadow.bias = -0.0005;
+  sun.shadow.radius = 4; // Мягкие тени
+  gameScene.add(sun);
+  
+  // ===== ЗЕМЛЯ С ОТРАЖЕНИЯМИ (RT эффект) =====
+  const groundSize = 120;
+  const groundGeo = new THREE.PlaneGeometry(groundSize, groundSize, 40, 40);
+  
+  // Физически корректный материал (PBR) для RT-эффекта
+  const groundMat = new THREE.MeshStandardMaterial({
+    color: zone.ground,
+    roughness: 0.85,
+    metalness: 0.05,
+    envMapIntensity: 0.5
+  });
+  const ground = new THREE.Mesh(groundGeo, groundMat);
+  ground.rotation.x = -Math.PI / 2;
+  ground.receiveShadow = true;
+  gameScene.add(ground);
+  
+  // ===== ВОДА С ОТРАЖЕНИЯМИ (Ray Tracing Reflections) =====
+  const waterGeo = new THREE.PlaneGeometry(30, 30);
+  const waterMat = new THREE.MeshPhysicalMaterial({
+    color: 0x4488aa,
+    metalness: 0.9,      // Высокая металличность = отражения
+    roughness: 0.1,      // Низкая шероховатость = зеркальные отражения
+    reflectivity: 1.0,   // Максимальная отражающая способность
+    clearcoat: 1.0,      // Дополнительный слой лака
+    clearcoatRoughness: 0.05,
+    transparent: true,
+    opacity: 0.85,
+    envMapIntensity: 1.5
+  });
+  const water = new THREE.Mesh(waterGeo, waterMat);
+  water.rotation.x = -Math.PI / 2;
+  water.position.set(20, 0.05, 20);
+  water.receiveShadow = true;
+  gameScene.add(water);
+  
+  // Вторая вода
+  const water2 = new THREE.Mesh(waterGeo, waterMat);
+  water2.rotation.x = -Math.PI / 2;
+  water2.position.set(-25, 0.05, -15);
+  water2.receiveShadow = true;
+  gameScene.add(water2);
+  
+  // ===== ДЕРЕВЬЯ С РЫЖЕЙ ЛИСТВОЙ =====
+  const trunkGeo = new THREE.BoxGeometry(1, 4, 1);
+  const leavesGeo = new THREE.BoxGeometry(3, 3, 3);
+  const trunkMat = new THREE.MeshStandardMaterial({ color: zone.trunk, roughness: 0.9 });
+  const leavesMat = new THREE.MeshStandardMaterial({ color: zone.leaves, roughness: 0.7 });
+  const leavesMat2 = new THREE.MeshStandardMaterial({ color: zone.leavesAlt, roughness: 0.7 });
+  const leavesMat3 = new THREE.MeshStandardMaterial({ color: zone.leavesAlt2, roughness: 0.7 });
+  
+  const treePositions = [];
+  for(let i = 0; i < 60; i++){
+    const tx = (Math.random() - 0.5) * 100;
+    const tz = (Math.random() - 0.5) * 100;
+    // Не ставим деревья слишком близко к центру и храмам
+    if(Math.abs(tx) < 8 && Math.abs(tz) < 8) continue;
+    treePositions.push({ x: tx, z: tz });
+  }
+  
+  treePositions.forEach(pos => {
+    const trunk = new THREE.Mesh(trunkGeo, trunkMat);
+    trunk.position.set(pos.x, 2, pos.z);
+    trunk.castShadow = true;
+    trunk.receiveShadow = true;
+    gameScene.add(trunk);
+    
+    // Листва - несколько блоков для объёма
+    const leavesMats = [leavesMat, leavesMat2, leavesMat3];
+    for(let dx = -1; dx <= 1; dx++){
+      for(let dz = -1; dz <= 1; dz++){
+        for(let dy = 0; dy <= 1; dy++){
+          if(Math.random() < 0.3) continue;
+          const leaf = new THREE.Mesh(leavesGeo, leavesMats[Math.floor(Math.random() * 3)]);
+          leaf.scale.set(0.6, 0.6, 0.6);
+          leaf.position.set(pos.x + dx * 1.5, 5 + dy * 1.5, pos.z + dz * 1.5);
+          leaf.castShadow = true;
+          leaf.receiveShadow = true;
+          gameScene.add(leaf);
+        }
+      }
+    }
+  });
+  
+  // ===== ХРАМЫ (8 штук в разных местах) =====
+  const templePositions = [
+    { x: 0, z: 0 },      // Центральный храм
+    { x: 35, z: 10 },
+    { x: -35, z: 15 },
+    { x: 20, z: -35 },
+    { x: -25, z: -30 },
+    { x: 45, z: 40 },
+    { x: -45, z: -40 },
+    { x: 10, z: 50 }
+  ];
+  
+  templePositions.forEach((pos, idx) => {
+    buildTemple(pos.x, pos.z, zone.temple, idx === 0 ? 1.5 : 1);
+  });
+  
+  // ===== КАМНИ =====
+  const stoneGeo = new THREE.BoxGeometry(2, 1.5, 2);
+  const stoneMat = new THREE.MeshStandardMaterial({ 
+    color: 0x888888, 
+    roughness: 0.7,
+    metalness: 0.1
+  });
+  for(let i = 0; i < 30; i++){
+    const stone = new THREE.Mesh(stoneGeo, stoneMat);
+    stone.position.set((Math.random() - 0.5) * 100, 0.75, (Math.random() - 0.5) * 100);
+    stone.scale.set(0.5 + Math.random(), 0.5 + Math.random(), 0.5 + Math.random());
+    stone.castShadow = true;
+    stone.receiveShadow = true;
+    gameScene.add(stone);
+  }
+}
+
+function buildTemple(x, z, color, scale = 1){
+  const templeMat = new THREE.MeshStandardMaterial({ 
+    color: color,
+    roughness: 0.6,
+    metalness: 0.15
+  });
+  const templeDarkMat = new THREE.MeshStandardMaterial({ 
+    color: new THREE.Color(color).multiplyScalar(0.7),
+    roughness: 0.7
+  });
+  
+  const s = scale;
+  
+  // Основание платформы
+  const baseGeo = new THREE.BoxGeometry(14 * s, 1, 14 * s);
+  const base = new THREE.Mesh(baseGeo, templeDarkMat);
+  base.position.set(x, 0.5, z);
+  base.castShadow = true;
+  base.receiveShadow = true;
+  gameScene.add(base);
+  
+  // Ступени
+  for(let i = 0; i < 3; i++){
+    const stepGeo = new THREE.BoxGeometry((12 - i * 2) * s, 0.5, (12 - i * 2) * s);
+    const step = new THREE.Mesh(stepGeo, templeMat);
+    step.position.set(x, 1 + i * 0.5, z);
+    step.castShadow = true;
+    step.receiveShadow = true;
+    gameScene.add(step);
+  }
+  
+  // Колонны (8 штук по периметру)
+  const columnGeo = new THREE.BoxGeometry(1 * s, 6 * s, 1 * s);
+  const columnPositions = [
+    [-5, -5], [-5, 5], [5, -5], [5, 5],
+    [-5, 0], [5, 0], [0, -5], [0, 5]
+  ];
+  columnPositions.forEach(([dx, dz]) => {
+    const col = new THREE.Mesh(columnGeo, templeMat);
+    col.position.set(x + dx * s, 4 * s, z + dz * s);
+    col.castShadow = true;
+    col.receiveShadow = true;
+    gameScene.add(col);
+    
+    // Капитель колонны
+    const capGeo = new THREE.BoxGeometry(1.5 * s, 0.5 * s, 1.5 * s);
+    const cap = new THREE.Mesh(capGeo, templeDarkMat);
+    cap.position.set(x + dx * s, 7.25 * s, z + dz * s);
+    cap.castShadow = true;
+    gameScene.add(cap);
+  });
+  
+  // Крыша (пирамида)
+  const roofGeo = new THREE.ConeGeometry(8 * s, 4 * s, 4);
+  const roofMat = new THREE.MeshStandardMaterial({ 
+    color: new THREE.Color(color).multiplyScalar(0.8),
+    roughness: 0.5,
+    metalness: 0.2
+  });
+  const roof = new THREE.Mesh(roofGeo, roofMat);
+  roof.position.set(x, 9 * s, z);
+  roof.rotation.y = Math.PI / 4;
+  roof.castShadow = true;
+  gameScene.add(roof);
+  
+  // Алтарь в центре
+  const altarGeo = new THREE.BoxGeometry(2 * s, 2 * s, 2 * s);
+  const altarMat = new THREE.MeshStandardMaterial({
+    color: 0xffaa00,
+    roughness: 0.3,
+    metalness: 0.7,
+    emissive: 0xffaa00,
+    emissiveIntensity: 0.3
+  });
+  const altar = new THREE.Mesh(altarGeo, altarMat);
+  altar.position.set(x, 3 * s, z);
+  altar.castShadow = true;
+  gameScene.add(altar);
+  
+  // Светящийся кристалл над алтарём
+  const crystalGeo = new THREE.OctahedronGeometry(0.8 * s);
+  const crystalMat = new THREE.MeshPhysicalMaterial({
+    color: 0x66ffff,
+    emissive: 0x66ffff,
+    emissiveIntensity: 1.5,
+    roughness: 0.05,
+    metalness: 0.3,
+    clearcoat: 1.0,
+    transmission: 0.5
+  });
+  const crystal = new THREE.Mesh(crystalGeo, crystalMat);
+  crystal.position.set(x, 5 * s, z);
+  crystal.userData.floatOffset = Math.random() * Math.PI * 2;
+  crystal.userData.isFloating = true;
+  gameScene.add(crystal);
+  
+  // Точечный свет от кристалла
+  const pointLight = new THREE.PointLight(0x66ffff, 1, 15);
+  pointLight.position.set(x, 5 * s, z);
+  gameScene.add(pointLight);
+}
+
+function gameLoop(){
+  gameLoopId = requestAnimationFrame(gameLoop);
+  
+  // FPS
+  fpsCounter++;
+  const now = performance.now();
+  if(now - lastFpsTime >= 1000){
+    fps = fpsCounter;
+    fpsCounter = 0;
+    lastFpsTime = now;
+    document.getElementById('hudFps').textContent = fps;
+  }
+  
+  // Движение игрока
+  const speed = 0.15;
+  const forward = new THREE.Vector3(-Math.sin(playerObj.yaw), 0, -Math.cos(playerObj.yaw));
+  const right = new THREE.Vector3(Math.cos(playerObj.yaw), 0, -Math.sin(playerObj.yaw));
+  
+  let moveX = 0, moveZ = 0;
+  if(gameKeys['KeyW'] || gameKeys['ArrowUp']){ moveX += forward.x; moveZ += forward.z; }
+  if(gameKeys['KeyS'] || gameKeys['ArrowDown']){ moveX -= forward.x; moveZ -= forward.z; }
+  if(gameKeys['KeyA'] || gameKeys['ArrowLeft']){ moveX -= right.x; moveZ -= right.z; }
+  if(gameKeys['KeyD'] || gameKeys['ArrowRight']){ moveX += right.x; moveZ += right.z; }
+  
+  // Нормализация
+  const len = Math.sqrt(moveX * moveX + moveZ * moveZ);
+  if(len > 0){ moveX /= len; moveZ /= len; }
+  
+  playerObj.x += moveX * speed;
+  playerObj.z += moveZ * speed;
+  
+  // Прыжок
+  if((gameKeys['Space']) && playerObj.onGround){
+    playerObj.vy = 0.2;
+    playerObj.onGround = false;
+  }
+  
+  // Гравитация
+  playerObj.vy -= 0.01;
+  playerObj.y += playerObj.vy;
+  
+  if(playerObj.y <= 3){
+    playerObj.y = 3;
+    playerObj.vy = 0;
+    playerObj.onGround = true;
+  }
+  
+  // Обновление камеры
+  gameCamera.position.set(playerObj.x, playerObj.y, playerObj.z);
+  gameCamera.rotation.order = 'YXZ';
+  gameCamera.rotation.y = playerObj.yaw;
+  gameCamera.rotation.x = playerObj.pitch;
+  
+  // Определение зоны
+  const newZone = getZoneAt(playerObj.x, playerObj.z);
+  if(newZone !== currentZone){
+    currentZone = newZone;
+    regenerateZone();
+  }
+  
+  // Анимация плавающих кристаллов
+  gameScene.children.forEach(child => {
+    if(child.userData && child.userData.isFloating){
+      child.position.y += Math.sin(now * 0.002 + child.userData.floatOffset) * 0.005;
+      child.rotation.y += 0.02;
+    }
+  });
+  
+  // Обновление HUD
+  document.getElementById('hudX').textContent = Math.floor(playerObj.x);
+  document.getElementById('hudY').textContent = Math.floor(playerObj.y);
+  document.getElementById('hudZ').textContent = Math.floor(playerObj.z);
+  document.getElementById('hudZone').textContent = ZONES[currentZone].shortName;
+  document.getElementById('hudZoneName').textContent = ZONES[currentZone].name;
+  
+  // Рендер
+  gameRenderer.render(gameScene, gameCamera);
+}
+
+function regenerateZone(){
+  // Показываем индикатор зоны
+  const indicator = document.getElementById('zoneIndicator');
+  indicator.textContent = ZONES[currentZone].name;
+  indicator.classList.remove('show');
+  void indicator.offsetWidth; // restart animation
+  indicator.classList.add('show');
+  
+  // Пересоздаём мир с новыми цветами
+  generateVoxariaWorld();
+  
+  showNotification('🗺️ НОВАЯ ЗОНА', `Вы вошли в: ${ZONES[currentZone].name}`);
+}
+
+function playDemo(){
+  document.getElementById('gameScreen').classList.add('active');
+  initGame('standard');
+}
+
+function resumeGame(){
+  document.getElementById('gameOverlay').classList.remove('active');
+  const canvas = document.getElementById('gameCanvas');
+  canvas.requestPointerLock();
+}
+
+function closeGame(){
+  document.getElementById('gameScreen').classList.remove('active');
+  if(gameLoopId) cancelAnimationFrame(gameLoopId);
+  if(document.pointerLockElement) document.exitPointerLock();
+  isPointerLocked = false;
+  gameScene = null;
+}
+
+function renderLibrary(){
+  const container = document.getElementById('libraryContent');
+  if(userState.owned.length === 0){
+    container.innerHTML = '<div class="library-empty"><div class="big-ico">📚</div><p>Ваша библиотека пуста</p></div>';
+    return;
+  }
+  container.innerHTML = '<div class="launcher-editions" id="libGrid"></div>';
+  const grid = document.getElementById('libGrid');
+  userState.owned.forEach(key => {
+    const data = editionsData[key];
+    const installed = userState.installed.includes(key);
+    const el = document.createElement('div');
+    el.className = 'launcher-edition owned';
+    el.innerHTML = `<div class="le-name" style="color:${data.color}">${data.name}</div><div class="le-price" style="color:#6f6">В БИБЛИОТЕКЕ</div><ul class="le-features">${data.features.slice(0,3).map(f => `<li>${f}</li>`).join('')}</ul>${installed ? `<button class="le-btn play" onclick="playGame('${key}')">▶ ИГРАТЬ</button>` : `<button class="le-btn install" onclick="installGame('${key}')">📥 УСТАНОВИТЬ</button>`}`;
+    grid.appendChild(el);
+  });
+}
+
+function updateSettings(){
+  document.getElementById('settingsEmail').textContent = userState.email || 'не указан';
+  document.getElementById('settingsBalance').textContent = `$${userState.balance.toFixed(2)}`;
+  document.getElementById('settingsOwned').textContent = userState.owned.length;
+  const statusEl = document.getElementById('settingsStatus');
+  if(userState.isFounder){ statusEl.textContent = '👑 ОСНОВАТЕЛЬ'; statusEl.classList.add('founder'); }
+  else { statusEl.textContent = 'Игрок'; statusEl.classList.remove('founder'); }
+}
+
+function openAuth(){
+  if(userState.username || userState.email){ showProfile() } else { showLogin() }
+  document.getElementById('authModal').classList.add('active');
+  blockScroll();
+}
+function closeAuth(){ document.getElementById('authModal').classList.remove('active'); unblockScroll(); }
+function showLogin(){
+  document.getElementById('authLogin').style.display = 'block';
+  document.getElementById('authRegister').style.display = 'none';
+  document.getElementById('authProfile').style.display = 'none';
+}
+function showRegister(){
+  document.getElementById('authLogin').style.display = 'none';
+  document.getElementById('authRegister').style.display = 'block';
+  document.getElementById('authProfile').style.display = 'none';
+}
+function showProfile(){
+  document.getElementById('authLogin').style.display = 'none';
+  document.getElementById('authRegister').style.display = 'none';
+  document.getElementById('authProfile').style.display = 'block';
+  document.getElementById('profileName').textContent = userState.username || 'Пользователь';
+  document.getElementById('profileEmail').textContent = userState.email || '';
+  document.getElementById('profileGames').textContent = userState.owned.length;
+  document.getElementById('profileBalance').textContent = `$${userState.balance.toFixed(2)}`;
+  document.getElementById('profileCards').textContent = userState.savedCards.length;
+  const avatarEl = document.getElementById('profileAvatar');
+  const statusEl = document.getElementById('profileStatus');
+  const badgeArea = document.getElementById('founderBadgeArea');
+  const welcomeArea = document.getElementById('founderWelcomeArea');
+  if(userState.isFounder){
+    avatarEl.textContent = '👑';
+    statusEl.textContent = '👑 ОСНОВАТЕЛЬ';
+    statusEl.style.color = '#ffd700';
+    badgeArea.innerHTML = '<div class="founder-badge">👑 ОСНОВАТЕЛЬ ИГРЫ</div>';
+    welcomeArea.innerHTML = `<div class="founder-welcome"><div class="crown">👑</div><div class="title">ВЫ — ОСНОВАТЕЛЬ VOXARIA</div><div class="desc">Ваш аккаунт ${userState.email} имеет уникальный статус основателя.</div><div class="founder-perks"><div class="perk">🎮 Все издания бесплатно</div><div class="perk">👑 Золотой значок</div><div class="perk">⭐ Имя в титрах</div><div class="perk">🔒 Закрытые тесты</div></div></div>`;
+  } else {
+    avatarEl.textContent = '👤';
+    statusEl.textContent = 'Игрок';
+    statusEl.style.color = '#6f6';
+    badgeArea.innerHTML = '';
+    welcomeArea.innerHTML = '';
+  }
+}
+
+function doLogin(){
+  const email = document.getElementById('authEmail').value.trim();
+  if(!email || !email.includes('@')){
+    document.getElementById('authEmail').style.borderColor = '#f44';
+    setTimeout(() => { document.getElementById('authEmail').style.borderColor = '#555' }, 1500);
+    return;
+  }
+  userState.email = email;
+  userState.username = email.split('@')[0];
+  userState.isFounder = isFounderEmail(email);
+  closeAuth();
+  updateAuthButton();
+  if(userState.isFounder){
+    showNotification('👑 ДОБРО ПОЖАЛОВАТЬ, ОСНОВАТЕЛЬ!', `Все привилегии активированы!`, false, true);
+  } else {
+    showNotification('✓ ВХОД ВЫПОЛНЕН', `Добро пожаловать, ${userState.username}!`);
+  }
+}
+
+function doRegister(){
+  const username = document.getElementById('regUsername').value.trim();
+  const email = document.getElementById('regEmail').value.trim();
+  if(!username || !email || !email.includes('@')){
+    if(!email.includes('@')) document.getElementById('regEmail').style.borderColor = '#f44';
+    setTimeout(() => { 
+      document.getElementById('regEmail').style.borderColor = '#555';
+      document.getElementById('regUsername').style.borderColor = '#555';
+    }, 1500);
+    return;
+  }
+  userState.email = email;
+  userState.username = username;
+  userState.isFounder = isFounderEmail(email);
+  userState.balance = 10;
+  closeAuth();
+  updateAuthButton();
+  updateBalanceDisplay();
+  if(userState.isFounder){
+    showNotification('👑 ОСНОВАТЕЛЬ ЗАРЕГИСТРИРОВАН!', `Все издания бесплатно!`, false, true);
+  } else {
+    showNotification('✓ АККАУНТ СОЗДАН', `Добро пожаловать, ${username}! Стартовый баланс: $10.00`);
+  }
+}
+
+function doLogout(){
+  userState.email = null;
+  userState.username = null;
+  userState.isFounder = false;
+  userState.savedCards = [];
+  closeAuth();
+  updateAuthButton();
+  showNotification('ВЫХОД', 'Вы вышли из аккаунта');
+}
+
+function updateAuthButton(){
+  const btn = document.getElementById('authBtn');
+  btn.classList.remove('founder');
+  if(userState.isFounder){
+    btn.textContent = `👑 ${userState.username || 'ОСНОВАТЕЛЬ'}`;
+    btn.classList.add('logged','founder');
+  } else if(userState.username || userState.email){
+    btn.textContent = `👤 ${userState.username || userState.email.split('@')[0]}`;
+    btn.classList.add('logged');
+  } else {
+    btn.textContent = '👤 ВОЙТИ';
+    btn.classList.remove('logged');
+  }
+  const launcherAvatar = document.getElementById('launcherAvatar');
+  const sidebarStatus = document.getElementById('sidebarUserStatus');
+  const sidebarName = document.getElementById('sidebarUserName');
+  if(userState.isFounder){
+    launcherAvatar.classList.add('founder');
+    launcherAvatar.textContent = '👑';
+    sidebarStatus.textContent = '👑 ОСНОВАТЕЛЬ';
+    sidebarStatus.classList.add('founder');
+    sidebarName.textContent = userState.username || 'Основатель';
+  } else {
+    launcherAvatar.classList.remove('founder');
+    launcherAvatar.textContent = '👤';
+    sidebarStatus.textContent = 'В сети';
+    sidebarStatus.classList.remove('founder');
+    sidebarName.textContent = userState.username || userState.email ? (userState.username || userState.email.split('@')[0]) : 'Гость';
+  }
+}
+
+function showNotification(title, text, isError, isFounderNotif){
+  document.getElementById('notifTitle').textContent = title;
+  document.getElementById('notificationText').textContent = text;
+  const notif = document.getElementById('notification');
+  notif.classList.remove('error','founder');
+  if(isError) notif.classList.add('error');
+  if(isFounderNotif) notif.classList.add('founder');
+  notif.classList.add('active');
+  setTimeout(() => closeNotification(), 7000);
+}
+function closeNotification(){ document.getElementById('notification').classList.remove('active') }
+
+function showTopUpModal(){
+  document.getElementById('topUpCurrentBalance').textContent = `$${userState.balance.toFixed(2)}`;
+  document.getElementById('topUpAmount').value = '';
+  document.getElementById('topUpModal').classList.add('active');
+}
+function closeTopUp(){ document.getElementById('topUpModal').classList.remove('active') }
+function quickTopUp(amount){ document.getElementById('topUpAmount').value = amount }
+function confirmTopUp(){
+  const amount = parseFloat(document.getElementById('topUpAmount').value);
+  if(!amount || amount <= 0){
+    document.getElementById('topUpAmount').style.borderColor = '#f44';
+    setTimeout(() => { document.getElementById('topUpAmount').style.borderColor = '#555' }, 1500);
+    return;
+  }
+  userState.balance += amount;
+  document.getElementById('topUpCurrentBalance').textContent = `$${userState.balance.toFixed(2)}`;
+  document.getElementById('topUpAmount').value = '';
+  updateBalanceDisplay();
+  closeTopUp();
+  showNotification('💰 БАЛАНС ПОПОЛНЕН', `Ваш баланс: $${userState.balance.toFixed(2)}`);
+}
+
+document.getElementById('buyModal').addEventListener('click', e => { if(e.target === e.currentTarget) closeModal() });
+document.getElementById('authModal').addEventListener('click', e => { if(e.target === e.currentTarget) closeAuth() });
+document.getElementById('topUpModal').addEventListener('click', e => { if(e.target === e.currentTarget) closeTopUp() });
+document.getElementById('emailModal').addEventListener('click', e => { if(e.target === e.currentTarget) closeEmail() });
+document.addEventListener('keydown', e => { 
+  if(e.key === 'Escape'){ 
+    if(document.getElementById('gameScreen').classList.contains('active')){
+      closeGame();
+    } else {
+      closeModal(); closeAuth(); closeTopUp(); closeEmail(); closeNotification();
+    }
+  }
+});
+
+const posts = [
+  {tag:'update',tagLabel:'ОБНОВЛЕНИЕ',date:'26.06.2026',title:'ОТКРЫТ ПРЕДЗАКАЗ VOXARIA',excerpt:'4 зоны мира, древние храмы и Ray Tracing!',author:'Команда Voxaria',colors:['#6f6','#2a5','#0a3']},
+  {tag:'patch',tagLabel:'ПАТЧ 0.85',date:'18.06.2026',title:'РЫЖАЯ ЛИСТВА И ХРАМЫ',excerpt:'Добавлены 8 древних храмов и рыжая листва в осеннем лесу.',author:'DevTeam',colors:['#6ff','#288','#044']},
+  {tag:'event',tagLabel:'СОБЫТИЕ',date:'10.06.2026',title:'RAY TRACING АКТИВИРОВАН',excerpt:'Теперь в игре доступны реалистичные отражения в воде и мягкие тени.',author:'DevTeam',colors:['#fc6','#a82','#530']},
+  {tag:'guide',tagLabel:'ГАЙД',date:'05.06.2026',title:'4 ЗОНЫ МИРА',excerpt:'Рыжий Лес, Золотая Пустыня, Ледяные Пики и Вулканические Пустоши.',author:'ModMaster',colors:['#c6f','#83a','#418']}
+];
+
+const postsContainer = document.getElementById('postsContainer');
+function drawPostCover(canvas, colors){
+  const ctx = canvas.getContext('2d');
+  const w = canvas.width = canvas.offsetWidth * 2;
+  const h = canvas.height = canvas.offsetHeight * 2;
+  ctx.imageSmoothingEnabled = false;
+  ctx.fillStyle = colors[2];
+  ctx.fillRect(0, 0, w, h);
+  const ps = 8;
+  for(let x = 0; x < w; x += ps){
+    for(let y = 0; y < h; y += ps){
+      if(Math.random() < 0.3){ctx.fillStyle = colors[1];ctx.fillRect(x, y, ps, ps)}
+      else if(Math.random() < 0.15){ctx.fillStyle = colors[0];ctx.fillRect(x, y, ps, ps)}
+    }
+  }
+  ctx.fillStyle = colors[0];
+  const cx = w/2, cy = h/2, s = 20;
+  ctx.fillRect(cx-s*2, cy-s, s*4, s*2);
+  ctx.fillRect(cx-s, cy-s*2, s*2, s*4);
+}
+function renderPosts(filter){
+  postsContainer.innerHTML = '';
+  const filtered = filter === 'all' ? posts : posts.filter(p => p.tag === filter);
+  filtered.forEach(post => {
+    const el = document.createElement('article');
+    el.className = 'post';
+    el.innerHTML = `<div class="post-cover"><canvas></canvas><div class="post-tag tag-${post.tag}">${post.tagLabel}</div></div><div class="post-body"><div class="post-date">${post.date}</div><h3 class="post-title">${post.title}</h3><p class="post-excerpt">${post.excerpt}</p><div class="post-meta"><div class="post-author">АВТОР: <span>${post.author}</span></div></div></div>`;
+    postsContainer.appendChild(el);
+    const canvas = el.querySelector('canvas');
+    setTimeout(() => drawPostCover(canvas, post.colors), 0);
+  });
+}
+renderPosts('all');
+document.querySelectorAll('.filter').forEach(f => {
+  f.addEventListener('click', () => {
+    document.querySelectorAll('.filter').forEach(x => x.classList.remove('active'));
+    f.classList.add('active');
+    renderPosts(f.dataset.filter);
+  });
+});
+
+const canvas = document.getElementById('bgCanvas');
+const ctx = canvas.getContext('2d');
+let w, h;
+function resize(){w = canvas.width = window.innerWidth;h = canvas.height = window.innerHeight}
+resize();
+window.addEventListener('resize', resize);
+class Pixel{
+  constructor(){this.reset();this.y = Math.random() * h}
+  reset(){
+    this.x = Math.random() * w;
+    this.y = -20;
+    this.size = [4, 8, 12][Math.floor(Math.random() * 3)];
+    this.speed = 0.3 + Math.random() * 0.7;
+    this.alpha = 0.1 + Math.random() * 0.2;
+    const colors = ['#6f6', '#6ff', '#fff', '#fc6', '#c6f', '#ffd700'];
+    this.color = colors[Math.floor(Math.random() * colors.length)];
+  }
+  update(){this.y += this.speed;if(this.y > h + 20) this.reset()}
+  draw(){ctx.fillStyle = this.color;ctx.globalAlpha = this.alpha;ctx.fillRect(this.x, this.y, this.size, this.size);ctx.globalAlpha = 1}
+}
+const pixels = [];
+for(let i = 0; i < 80; i++) pixels.push(new Pixel());
+function animate(){
+  ctx.clearRect(0, 0, w, h);
+  pixels.forEach(p => { p.update(); p.draw(); });
+  requestAnimationFrame(animate);
+}
+animate();
+</script>
+</body>
+</html>
